@@ -1,63 +1,60 @@
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
 
-  const { data: profile } = await supabase
+  const { data: availableNow } = await supabase
     .from('profiles')
-    .select('full_name, role, reliability_score, available_now')
-    .eq('id', user.id)
-    .single()
-
-  const isPro = profile?.role === 'pro'
+    .select('id, full_name, city, hourly_rate, avatar_url')
+    .eq('role', 'pro')
+    .eq('available_now', true)
+    .limit(6)
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold text-[#2c2c2c] mb-2">Welcome, {profile?.full_name}</h1>
-      <p className="text-gray-500 mb-6">{isPro ? 'Pro dashboard' : 'Client dashboard'}</p>
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <h1 className="text-2xl font-semibold mb-2">Dashboard</h1>
+      <p className="text-gray-500 mb-8">Find help or manage your bookings.</p>
 
-      {isPro && (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3] mb-6">
-          <p className="text-sm text-gray-500">Your reliability score</p>
-          <p className="text-3xl font-semibold text-[#5c7d4e] mt-1">{profile?.reliability_score ?? '—'}%</p>
-          <p className="text-xs text-gray-400 mt-1">Based on completed vs cancelled bookings</p>
-          {profile?.available_now && (
-            <p className="text-sm text-green-700 mt-2">You are marked Available Now</p>
-          )}
-          <div className="flex gap-4 mt-4">
-            <Link href="/dashboard/earnings" className="text-sm text-[#5c7d4e] hover:underline">View earnings</Link>
-            <Link href="/dashboard/availability" className="text-sm text-[#5c7d4e] hover:underline">Update availability</Link>
+      {availableNow && availableNow.length > 0 && (
+        <div className="mb-10">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold">Available Now</h2>
+            <Link href="/dashboard/search" className="text-sm text-[#5c7d4e]">View all</Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {availableNow.map(pro => (
+              <div key={pro.id} className="bg-white rounded-2xl p-4 border border-[#f0ebe3] shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-[#f0f7ed] flex items-center justify-center text-[#5c7d4e] font-medium">
+                    {(pro.full_name || 'P').charAt(0)}
+                  </div>
+                  <div>
+                    <p className="font-medium">{pro.full_name}</p>
+                    <p className="text-sm text-gray-500">{pro.city}</p>
+                  </div>
+                </div>
+                <Link
+                  href={`/dashboard/book?proId=${pro.id}&now=1`}
+                  className="mt-3 block text-center bg-green-600 text-white text-sm py-2 rounded-lg font-medium"
+                >
+                  Book Now · ~30–45 min
+                </Link>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link href={isPro ? '/dashboard/requests' : '/dashboard/search'} className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3] hover:shadow-md">
-          <p className="font-medium">{isPro ? 'View requests' : 'Find Pros'}</p>
-          <p className="text-sm text-gray-500 mt-1">{isPro ? 'Accept or decline new bookings' : 'Search for available help'}</p>
+      <div className="grid grid-cols-2 gap-4">
+        <Link href="/dashboard/search" className="bg-white rounded-2xl p-6 border border-[#f0ebe3] text-center hover:bg-gray-50">
+          <p className="font-medium">Find Pros</p>
+          <p className="text-sm text-gray-500">Browse available help</p>
         </Link>
-        <Link href="/dashboard/bookings" className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3] hover:shadow-md">
-          <p className="font-medium">My bookings</p>
-          <p className="text-sm text-gray-500 mt-1">See upcoming and past jobs</p>
-        </Link>
-        {isPro ? (
-          <Link href="/dashboard/jobs" className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3] hover:shadow-md">
-            <p className="font-medium">Open jobs</p>
-            <p className="text-sm text-gray-500 mt-1">Apply to client requests</p>
-          </Link>
-        ) : (
-          <Link href="/dashboard/circle" className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3] hover:shadow-md">
-            <p className="font-medium">Your Circle</p>
-            <p className="text-sm text-gray-500 mt-1">Pros you’ve saved</p>
-          </Link>
-        )}
-        <Link href="/dashboard/messages" className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3] hover:shadow-md">
-          <p className="font-medium">Messages</p>
-          <p className="text-sm text-gray-500 mt-1">Chat with Pros or clients</p>
+        <Link href="/dashboard/bookings" className="bg-white rounded-2xl p-6 border border-[#f0ebe3] text-center hover:bg-gray-50">
+          <p className="font-medium">My Bookings</p>
+          <p className="text-sm text-gray-500">View upcoming</p>
         </Link>
       </div>
     </div>
