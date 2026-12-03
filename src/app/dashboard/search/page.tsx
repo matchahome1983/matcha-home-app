@@ -42,7 +42,7 @@ export default async function SearchPage() {
                   <p className="text-xs text-gray-500">Estimated arrival 30–45 min</p>
                 </div>
                 <Link
-                  href={`/dashboard/book?proId=${pro.id}&now=1`}
+                  href={`/dashboard/pro/${pro.id}`}
                   className="bg-green-600 hover:bg-green-700 text-white text-sm px-4 py-2 rounded-lg font-medium"
                 >
                   Book Now

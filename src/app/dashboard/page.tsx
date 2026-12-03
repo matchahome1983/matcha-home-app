@@ -36,7 +36,7 @@ export default async function DashboardPage() {
                   </div>
                 </div>
                 <Link
-                  href={`/dashboard/book?proId=${pro.id}&now=1`}
+                  href={`/dashboard/pro/${pro.id}`}
                   className="mt-3 block text-center bg-green-600 text-white text-sm py-2 rounded-lg font-medium"
                 >
                   Book Now · ~30–45 min
