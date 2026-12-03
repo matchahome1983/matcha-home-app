@@ -1,232 +1,82 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { createBooking } from './actions'
 
-function formatTime(t: string) {
-  if (!t) return ''
-  const [h, m] = t.split(':').map(Number)
-  const ampm = h >= 12 ? 'PM' : 'AM'
-  const hour = h % 12 || 12
-  return `${hour}:${m.toString().padStart(2, '0')} ${ampm}`
+interface Props {
+  proId: string
+  mode: 'scheduled' | 'instant'
+  summary: string              // e.g. "Sat, Dec 5 · 5:00 PM–7:00 PM"
+  durationMin: number
+  startMs?: number             // scheduled bookings
+  etaLow?: number              // Book now: arrival range the family saw
+  etaHigh?: number
+  showArrivalRange?: boolean   // false when the estimate is only a guess
+  onCancel: () => void
 }
 
 export default function BookingRequestForm({
-  proId,
-  availableNow,
-  availability,
-}: {
-  proId: string
-  availableNow: boolean
-  availability: any[]
-}) {
-  const [selectedDay, setSelectedDay] = useState('')
-  const [customDate, setCustomDate] = useState('')
-  const [customStart, setCustomStart] = useState('')
-  const [customEnd, setCustomEnd] = useState('')
+  proId, mode, summary, durationMin, startMs, etaLow, etaHigh, showArrivalRange = true, onCancel,
+}: Props) {
   const [notes, setNotes] = useState('')
   const [isRecurring, setIsRecurring] = useState(false)
-  const [instantBook, setInstantBook] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [bookedSlots, setBookedSlots] = useState<any[]>([])
-  const supabase = createClient()
+  const [error, setError] = useState('')
+  const [eta, setEta] = useState({ low: etaLow, high: etaHigh })
   const router = useRouter()
-
-  const upcomingDays = [...new Set(availability.map(a => a.day_of_week))].slice(0, 7)
-
-  useEffect(() => {
-    loadBooked()
-  }, [])
-
-  async function loadBooked() {
-    const { data } = await supabase
-      .from('bookings')
-      .select('start_time, end_time')
-      .eq('pro_id', proId)
-      .in('status', ['pending', 'confirmed'])
-      .gte('start_time', new Date().toISOString())
-    setBookedSlots(data || [])
-  }
-
-  function isBooked(date: string, start: string, end: string) {
-    if (!date || !start || !end) return false
-    const startDt = new Date(`${date}T${start}`)
-    const endDt = new Date(`${date}T${end}`)
-    return bookedSlots.some(b => {
-      const bStart = new Date(b.start_time)
-      const bEnd = new Date(b.end_time)
-      return startDt < bEnd && endDt > bStart
-    })
-  }
 
   async function submit() {
     setLoading(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    let startTime: string
-    let endTime: string
-
-    if (instantBook && availableNow) {
-      const now = new Date()
-      const end = new Date(now.getTime() + 2 * 60 * 60 * 1000)
-      startTime = now.toISOString()
-      endTime = end.toISOString()
-    } else if (customDate && customStart && customEnd) {
-      if (isBooked(customDate, customStart, customEnd)) {
-        alert('That time is already booked.')
-        setLoading(false)
-        return
-      }
-      startTime = new Date(`${customDate}T${customStart}`).toISOString()
-      endTime = new Date(`${customDate}T${customEnd}`).toISOString()
-    } else if (selectedDay) {
-      const slot = availability.find(a => a.day_of_week === selectedDay)
-      if (!slot) {
-        setLoading(false)
-        return
-      }
-      const today = new Date()
-      const dayIndex = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].indexOf(selectedDay)
-      const next = new Date(today)
-      next.setDate(today.getDate() + ((dayIndex + 7 - today.getDay()) % 7 || 7))
-      const dateStr = next.toISOString().split('T')[0]
-      startTime = new Date(`${dateStr}T${slot.start_time}`).toISOString()
-      endTime = new Date(`${dateStr}T${slot.end_time}`).toISOString()
-    } else {
-      setLoading(false)
-      return
-    }
-
-    const status = (instantBook && availableNow) ? 'confirmed' : 'pending'
-
-    const { error } = await supabase.from('bookings').insert({
-      client_id: user.id,
-      pro_id: proId,
-      start_time: startTime,
-      end_time: endTime,
-      notes,
-      is_recurring: isRecurring,
-      status,
-    })
-
-    if (!error) {
-      await supabase.from('notifications').insert({
-        user_id: proId,
-        title: instantBook ? 'New Instant Booking' : 'New Booking Request',
-        body: instantBook
-          ? 'A client just booked you for the next 2 hours.'
-          : 'A client sent you a booking request.',
-        link: '/dashboard/requests',
+    setError('')
+    try {
+      const res = await createBooking({
+        proId,
+        durationMin,
+        startMs,
+        instant: mode === 'instant',
+        expectedLow: mode === 'instant' ? eta.low : undefined,
+        notes,
+        isRecurring,
       })
-      router.push('/dashboard/bookings?sent=true')
+      if (res.ok) {
+        router.push('/dashboard/bookings?sent=true')
+        return
+      }
+      if (res.code === 'eta_changed') setEta({ low: res.low, high: res.high })
+      setError(res.error)
+    } catch {
+      setError('Something went wrong. Please try again.')
     }
-    setLoading(false)
+    setLoading(false) // always release the button, even after an error
   }
-
-  const canSubmit = Boolean(
-    instantBook ||
-    selectedDay ||
-    (customDate && customStart && customEnd)
-  ) && !(customDate && customStart && customEnd && isBooked(customDate, customStart, customEnd))
 
   return (
     <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3]">
-      <h2 className="font-semibold mb-4">Request booking</h2>
-
-      {availableNow && (
-        <div className="mb-4 p-3 bg-green-50 rounded-xl border border-green-100">
-          <label className="flex items-center gap-2 text-sm font-medium text-green-800">
-            <input
-              type="checkbox"
-              checked={instantBook}
-              onChange={e => {
-                setInstantBook(e.target.checked)
-                if (e.target.checked) {
-                  setSelectedDay('')
-                  setCustomDate('')
-                  setCustomStart('')
-                  setCustomEnd('')
-                }
-              }}
-            />
-            Instant Book (starts now, 2 hours)
-          </label>
-          <p className="text-xs text-green-700 mt-1">This Pro is Available Now. Instant Book confirms immediately.</p>
+      <div className="flex items-start justify-between gap-4 mb-4">
+        <div>
+          <h2 className="font-semibold">{mode === 'instant' ? 'Book now' : 'Request this time'}</h2>
+          {mode === 'instant' ? (
+            <p className="text-sm text-gray-600 mt-1">
+              {showArrivalRange && eta.low != null
+                ? `Arrives in about ${eta.low}–${eta.high} min`
+                : 'Arrival time confirmed after booking'}
+              {' · '}{durationMin / 60} {durationMin === 60 ? 'hour' : 'hours'}
+            </p>
+          ) : (
+            <p className="text-sm text-gray-600 mt-1">{summary}</p>
+          )}
+          {mode === 'instant' && (
+            <p className="text-xs text-gray-400 mt-1">Includes 10% convenience fee. Arrival time is an estimate.</p>
+          )}
         </div>
-      )}
-
-      {availability.length > 0 && (
-        <div className="mb-4">
-          <p className="text-sm text-gray-600 mb-2">Available times</p>
-          <div className="space-y-1 text-sm text-gray-500">
-            {availability.slice(0, 6).map((slot, i) => (
-              <p key={i}>
-                {slot.day_of_week}: {formatTime(slot.start_time)} – {formatTime(slot.end_time)}
-              </p>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {!instantBook && (
-        <>
-          <div className="mb-4">
-            <p className="text-sm text-gray-600 mb-2">Or pick a quick day</p>
-            <div className="flex flex-wrap gap-2">
-              {upcomingDays.map(day => (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => { setSelectedDay(day); setCustomDate(''); setCustomStart(''); setCustomEnd('') }}
-                  className={`px-3 py-1.5 rounded-full text-sm border ${
-                    selectedDay === day
-                      ? 'bg-[#5c7d4e] text-white border-[#5c7d4e]'
-                      : 'border-[#f0ebe3] text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {day}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mb-4 pt-2 border-t border-[#f0ebe3]">
-            <p className="text-sm text-gray-600 mb-2">Or choose a custom date and time</p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input
-                type="date"
-                value={customDate}
-                onChange={e => { setCustomDate(e.target.value); setSelectedDay('') }}
-                className="border border-[#f0ebe3] rounded-xl px-3 py-2 text-sm"
-              />
-              <input
-                type="time"
-                value={customStart}
-                onChange={e => setCustomStart(e.target.value)}
-                className="border border-[#f0ebe3] rounded-xl px-3 py-2 text-sm"
-              />
-              <input
-                type="time"
-                value={customEnd}
-                onChange={e => setCustomEnd(e.target.value)}
-                className="border border-[#f0ebe3] rounded-xl px-3 py-2 text-sm"
-              />
-            </div>
-            {customDate && customStart && customEnd && isBooked(customDate, customStart, customEnd) && (
-              <p className="text-xs text-red-600 mt-2">This time is already booked.</p>
-            )}
-          </div>
-        </>
-      )}
+        <button type="button" onClick={onCancel} className="text-sm text-gray-500 hover:text-gray-700">
+          Change
+        </button>
+      </div>
 
       <label className="flex items-center gap-2 text-sm mb-3">
-        <input
-          type="checkbox"
-          checked={isRecurring}
-          onChange={e => setIsRecurring(e.target.checked)}
-        />
+        <input type="checkbox" checked={isRecurring} onChange={e => setIsRecurring(e.target.checked)} />
         Make this weekly
       </label>
 
@@ -238,12 +88,18 @@ export default function BookingRequestForm({
         className="w-full border border-[#f0ebe3] rounded-xl px-3 py-2 text-sm mb-4"
       />
 
+      {error && (
+        <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2 mb-4">
+          {error}
+        </p>
+      )}
+
       <button
         onClick={submit}
-        disabled={loading || !canSubmit}
+        disabled={loading}
         className="w-full bg-[#5c7d4e] text-white py-3 rounded-xl text-sm font-medium disabled:opacity-50"
       >
-        {loading ? 'Sending...' : instantBook ? 'Book now' : 'Send request'}
+        {loading ? 'Sending...' : mode === 'instant' ? 'Book now' : 'Send request'}
       </button>
     </div>
   )
