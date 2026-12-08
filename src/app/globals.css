@@ -27,3 +27,21 @@ body {
 .dark .bg-\[\#fbf8f3\] {
   background: #1a1a1a;
 }
+/* Mobile filter row */
+@media (max-width: 768px) {
+  .filter-row,
+  .filters,
+  [class*="filter"] {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px;
+  }
+
+  .filter-row button,
+  .filters button,
+  .filter-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
