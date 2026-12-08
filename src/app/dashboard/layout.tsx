@@ -1,71 +1,120 @@
-import { createClient } from '@/lib/supabase/server'
+'use client'
+
+import { useState, useEffect } from 'react'
+import { createClient } from '@/lib/supabase/client'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import LogoutButton from './logout-button'
 import Image from 'next/image'
 
-export default async function DashboardLayout({
+export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const [user, setUser] = useState<any>(null)
+  const [profile, setProfile] = useState<any>(null)
+  const [open, setOpen] = useState(false)
+  const supabase = createClient()
 
-  if (!user) redirect('/login')
+  useEffect(() => {
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        window.location.href = '/login'
+        return
+      }
+      setUser(user)
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('full_name, role')
-    .eq('id', user.id)
-    .single()
+      const { data } = await supabase
+        .from('profiles')
+        .select('full_name, role')
+        .eq('id', user.id)
+        .single()
+      setProfile(data)
+    }
+    load()
+  }, [])
 
   const isPro = profile?.role === 'pro'
 
+  const navLinks = isPro
+    ? [
+        { href: '/dashboard', label: 'Dashboard' },
+        { href: '/dashboard/requests', label: 'Requests' },
+        { href: '/dashboard/availability', label: 'Availability' },
+        { href: '/dashboard/bookings', label: 'Bookings' },
+        { href: '/dashboard/messages', label: 'Messages' },
+        { href: '/dashboard/profile', label: 'Profile' },
+        { href: '/dashboard/referrals', label: 'Referrals' },
+        { href: '/dashboard/settings', label: 'Settings' },
+      ]
+    : [
+        { href: '/dashboard', label: 'Dashboard' },
+        { href: '/dashboard/search', label: 'Find Pros' },
+        { href: '/dashboard/circle', label: 'Your Circle' },
+        { href: '/dashboard/bookings', label: 'My Bookings' },
+        { href: '/dashboard/messages', label: 'Messages' },
+        { href: '/dashboard/referrals', label: 'Referrals' },
+        { href: '/dashboard/settings', label: 'Settings' },
+      ]
+
   return (
     <div className="min-h-screen bg-[#fbf8f3] flex flex-col">
-      <header className="bg-white border-b border-[#e8e0d5]">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <header className="bg-white border-b border-[#e8e0d5] sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <Link href="/dashboard" className="flex items-center gap-3">
-            <Image 
-              src="/logo.png" 
-              alt="Matcha Home" 
-              width={160} 
-              height={40} 
-              className="h-10 w-auto"
+            <Image
+              src="/logo.png"
+              alt="Matcha Home"
+              width={160}
+              height={40}
+              className="h-8 sm:h-10 w-auto"
               priority
             />
           </Link>
 
-          <nav className="flex items-center gap-6 text-sm">
-            {isPro ? (
-              <>
-                <Link href="/dashboard" className="hover:text-[#5c7d4e]">Dashboard</Link>
-                <Link href="/dashboard/requests" className="hover:text-[#5c7d4e]">Requests</Link>
-                <Link href="/dashboard/availability" className="hover:text-[#5c7d4e]">Availability</Link>
-                <Link href="/dashboard/bookings" className="hover:text-[#5c7d4e]">Bookings</Link>
-                <Link href="/dashboard/messages" className="hover:text-[#5c7d4e]">Messages</Link>
-                <Link href="/dashboard/profile" className="hover:text-[#5c7d4e]">Profile</Link>
-                <Link href="/dashboard/referrals" className="hover:text-[#5c7d4e]">Referrals</Link>
-                <Link href="/dashboard/settings" className="hover:text-[#5c7d4e]">Settings</Link>
-              </>
-            ) : (
-              <>
-                <Link href="/dashboard" className="hover:text-[#5c7d4e]">Dashboard</Link>
-                <Link href="/dashboard/search" className="hover:text-[#5c7d4e]">Find Pros</Link>
-                <Link href="/dashboard/circle" className="hover:text-[#5c7d4e]">Your Circle</Link>
-                <Link href="/dashboard/bookings" className="hover:text-[#5c7d4e]">My Bookings</Link>
-                <Link href="/dashboard/messages" className="hover:text-[#5c7d4e]">Messages</Link>
-                <Link href="/dashboard/referrals" className="hover:text-[#5c7d4e]">Referrals</Link>
-                <Link href="/dashboard/settings" className="hover:text-[#5c7d4e]">Settings</Link>
-              </>
-            )}
+          {/* Desktop nav */}
+          <nav className="hidden md:flex items-center gap-6 text-sm">
+            {navLinks.map((link) => (
+              <Link key={link.href} href={link.href} className="hover:text-[#5c7d4e]">
+                {link.label}
+              </Link>
+            ))}
             <LogoutButton />
           </nav>
+
+          {/* Mobile menu button */}
+          <button
+            className="md:hidden border border-[#e8e0d5] rounded-lg w-10 h-10 text-xl flex items-center justify-center"
+            onClick={() => setOpen(!open)}
+            aria-label="Menu"
+          >
+            {open ? '✕' : '☰'}
+          </button>
         </div>
+
+        {/* Mobile menu */}
+        {open && (
+          <div className="md:hidden border-t border-[#e8e0d5] bg-white px-4 py-2 flex flex-col">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="py-3 border-b border-[#f0ebe3] last:border-0 hover:text-[#5c7d4e]"
+                onClick={() => setOpen(false)}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <div className="py-3">
+              <LogoutButton />
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="flex-1 max-w-6xl mx-auto px-6 py-8 w-full">
+      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full">
         {children}
       </main>
 
