@@ -36,7 +36,7 @@ export default function ReviewPage() {
     <div className="max-w-md mx-auto bg-white p-6 rounded-2xl border">
       <h1 className="text-xl font-semibold mb-4">Leave a review</h1>
       <div className="flex gap-2 mb-4">
-        {[1,2,3,4,5].map(n => (
+        {[1, 2, 3, 4, 5].map(n => (
           <button key={n} onClick={() => setRating(n)} className={`text-2xl ${n <= rating ? 'text-yellow-400' : 'text-gray-300'}`}>★</button>
         ))}
       </div>
@@ -51,3 +51,5 @@ export default function ReviewPage() {
         {loading ? 'Submitting…' : 'Submit review'}
       </button>
     </div>
+  )
+}

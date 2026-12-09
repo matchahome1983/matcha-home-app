@@ -1,4 +1,65 @@
-  async function load() {
+'use client'
+
+import { useEffect, useState, useRef } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useSearchParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+
+export default function MessagesPage() {
+  const supabase = createClient()
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const withUser = searchParams.get('with')
+  const [user, setUser] = useState<any>(null)
+  const [messages, setMessages] = useState<any[]>([])
+  const [conversations, setConversations] = useState<any[]>([])
+  const [content, setContent] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [otherProfile, setOtherProfile] = useState<any>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (!data.user) router.push('/login')
+      else setUser(data.user)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!user) return
+
+    async function loadConversations() {
+      const { data } = await supabase
+        .from('messages')
+        .select('sender_id, receiver_id, content, created_at')
+        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+        .order('created_at', { ascending: false })
+
+      const seen = new Set()
+      const convos: any[] = []
+      data?.forEach((m: any) => {
+        const otherId = m.sender_id === user.id ? m.receiver_id : m.sender_id
+        if (!seen.has(otherId)) {
+          seen.add(otherId)
+          convos.push({
+            otherId,
+            lastMessage: m.content,
+            time: m.created_at
+          })
+        }
+      })
+      setConversations(convos)
+    }
+
+    loadConversations()
+  }, [user])
+
+  useEffect(() => {
+    if (!user || !withUser) return
+
+    let channel: any
+
+    async function load() {
       const { data: profile } = await supabase
         .from('profiles')
         .select('full_name, avatar_url')
@@ -18,7 +79,7 @@
 
     load()
 
-    const channel = supabase
+    channel = supabase
       .channel('messages-realtime')
       .on(
         'postgres_changes',
@@ -37,7 +98,7 @@
       .subscribe()
 
     return () => {
-      supabase.removeChannel(channel)
+      if (channel) supabase.removeChannel(channel)
     }
   }, [user, withUser])
 
@@ -54,9 +115,10 @@
     else setContent('')
   }
 
+  const quickReplies = ['On my way', 'Running 10 min late', 'Need the gate code?', 'Arrived', 'All done!']
+
   return (
     <div className="flex h-[calc(100vh-8rem)] border rounded-2xl bg-white overflow-hidden">
-      {/* Conversation list */}
       <div className="w-72 border-r hidden md:block overflow-y-auto">
         <div className="p-4 font-semibold border-b">Messages</div>
         {conversations.length === 0 && (
@@ -68,13 +130,12 @@
             href={`/dashboard/messages?with=${c.otherId}`}
             className={`block p-4 border-b hover:bg-gray-50 ${withUser === c.otherId ? 'bg-[#f0f7ed]' : ''}`}
           >
-            <div className="font-medium">{c.name}</div>
+            <div className="font-medium">{c.otherId.slice(0, 8)}…</div>
             <div className="text-sm text-gray-500 truncate">{c.lastMessage}</div>
           </Link>
         ))}
       </div>
 
-      {/* Chat */}
       <div className="flex-1 flex flex-col">
         {!withUser ? (
           <div className="flex-1 flex items-center justify-center text-gray-500">
@@ -106,22 +167,35 @@
               ))}
               <div ref={bottomRef} />
             </div>
-            <div className="border-t p-3 flex gap-2">
-              <input
-                className="flex-1 border rounded-full px-4 py-2.5 text-sm"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && send()}
-                placeholder="Type a message…"
-                maxLength={1000}
-              />
-              <button
-                onClick={send}
-                disabled={loading || !content.trim()}
-                className="bg-[#5c7d4e] text-white px-5 rounded-full text-sm font-medium disabled:opacity-50"
-              >
-                Send
-              </button>
+            <div className="border-t">
+              <div className="flex gap-2 overflow-x-auto px-3 py-2 bg-gray-50">
+                {quickReplies.map((text) => (
+                  <button
+                    key={text}
+                    onClick={() => setContent(text)}
+                    className="flex-shrink-0 text-xs bg-white border rounded-full px-3 py-1.5 whitespace-nowrap"
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              <div className="p-3 flex gap-2">
+                <input
+                  className="flex-1 border rounded-full px-4 py-2.5 text-sm"
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && send()}
+                  placeholder="Type a message…"
+                  maxLength={1000}
+                />
+                <button
+                  onClick={send}
+                  disabled={loading || !content.trim()}
+                  className="bg-[#5c7d4e] text-white px-5 rounded-full text-sm font-medium disabled:opacity-50"
+                >
+                  Send
+                </button>
+              </div>
             </div>
           </>
         )}
