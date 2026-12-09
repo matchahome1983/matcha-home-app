@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import LogoutButton from './logout-button'
 import Image from 'next/image'

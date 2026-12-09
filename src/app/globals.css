@@ -85,3 +85,10 @@ body {
     flex-wrap: nowrap !important;
   }
 }
+
+@media (min-width: 768px) {
+  .mobile-menu,
+  [class*="open"] {
+    display: none !important;
+  }
+}
