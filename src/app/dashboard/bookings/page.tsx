@@ -1,84 +1,90 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+'use client'
+
+import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
-import BookingActions from './booking-actions'
-import ReviewForm from './review-form'
 
-export default async function MyBookingsPage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+export default function BookingsPage() {
+  const supabase = createClient()
+  const [user, setUser] = useState<any>(null)
+  const [bookings, setBookings] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  if (!user) redirect('/login')
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setUser(data.user))
+  }, [])
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
+  useEffect(() => {
+    if (!user) return
+    load()
+  }, [user])
 
-  const isPro = profile?.role === 'pro'
+  async function load() {
+    const { data } = await supabase
+      .from('bookings')
+      .select(`
+        id, status, notes, family_notes, start_time, created_at,
+        profiles!pro_id(id, full_name, avatar_url)
+      `)
+      .eq('client_id', user.id)
+      .order('created_at', { ascending: false })
 
-  const { data: bookings } = await supabase
-    .from('bookings')
-    .select(`
-      *,
-      client:profiles!bookings_client_id_fkey(full_name),
-      pro:profiles!bookings_pro_id_fkey(full_name)
-    `)
-    .or(`client_id.eq.${user.id},pro_id.eq.${user.id}`)
-    .order('start_time', { ascending: false })
+    setBookings(data || [])
+    setLoading(false)
+  }
+
+  async function cancel(id: string) {
+    await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', id).eq('client_id', user.id)
+    load()
+  }
+
+  if (loading) return <p className="p-6">Loading…</p>
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold text-[#2c2c2c] mb-6">My Bookings</h1>
+      <h1 className="text-2xl font-semibold mb-6">My Bookings</h1>
+      {bookings.length === 0 && <p className="text-gray-500">No bookings yet.</p>}
 
-      {bookings && bookings.length > 0 ? (
-        <div className="space-y-4">
-          {bookings.map((b: any) => (
-            <div key={b.id} className="bg-white rounded-2xl p-5 border border-[#f0ebe3]">
-              <div className="flex justify-between items-start">
-                <div>
-                  <p className="font-medium">
-                    {isPro ? b.client?.full_name : b.pro?.full_name}
-                  </p>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {new Date(b.start_time).toLocaleString('en-US', {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
-                  </p>
-                  {b.notes && <p className="text-sm text-gray-600 mt-2">{b.notes}</p>}
-                </div>
-                <span className={`text-xs px-2.5 py-1 rounded-full ${
-                  b.status === 'completed' ? 'bg-green-100 text-green-800' :
-                  b.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                  'bg-yellow-100 text-yellow-800'
-                }`}>
-                  {b.status}
-                </span>
+      {bookings.map((b) => {
+        const date = b.start_time ? b.start_time.split('T')[0] : ''
+        const time = b.start_time
+          ? new Date(b.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : ''
+
+        return (
+          <div key={b.id} className="bg-white border rounded-2xl p-5 mb-4">
+            <div className="flex justify-between">
+              <div>
+                <p className="font-medium">{b.profiles?.full_name || 'Pro'}</p>
+                <p className="text-sm text-gray-500">
+                  {b.start_time ? new Date(b.start_time).toLocaleString() : 'Time TBD'}
+                </p>
               </div>
+              <span className={`text-xs px-2 py-1 rounded-full ${
+                b.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                b.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100'
+              }`}>
+                {b.status}
+              </span>
+            </div>
 
-              <BookingActions bookingId={b.id} status={b.status} />
-
-              {!isPro && b.status === 'completed' && (
-                <div className="mt-4 pt-4 border-t border-[#f0ebe3]">
-                  <ReviewForm bookingId={b.id} proId={b.pro_id} />
-                </div>
+            <div className="flex gap-4 mt-4 text-sm">
+              <Link href={`/dashboard/messages?with=${b.profiles?.id}`} className="text-[#5c7d4e] font-medium">
+                Message
+              </Link>
+              <Link
+                href={`/dashboard/pro/${b.profiles?.id}?rebook=1&date=${date}&time=${encodeURIComponent(time)}`}
+                className="text-[#5c7d4e] font-medium"
+              >
+                Book again
+              </Link>
+              {b.status === 'pending' && (
+                <button onClick={() => cancel(b.id)} className="text-red-600">Cancel</button>
               )}
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-16 bg-white rounded-2xl border border-[#f0ebe3]">
-          <p className="text-gray-500">No bookings yet.</p>
-          <Link href="/dashboard/search" className="inline-block mt-3 text-sm text-[#5c7d4e] hover:underline">
-            Find a Pro
-          </Link>
-        </div>
-      )}
+          </div>
+        )
+      })}
     </div>
   )
 }
