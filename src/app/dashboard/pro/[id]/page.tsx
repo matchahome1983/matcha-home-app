@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import AddToCircleButton from './add-to-circle-button'
 import AvailabilityCalendar from './availability-calendar'
+import { isHidden } from '@/lib/plans'
 
 export default async function ProProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -19,6 +20,15 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
     .single()
 
   if (!pro) notFound()
+  if (isHidden(pro)) {
+    return (
+      <div className="max-w-3xl mx-auto py-16 text-center">
+        <h1 className="text-2xl font-semibold">{pro.full_name} is taking a break</h1>
+        <p className="text-gray-600 mt-2">They are not accepting bookings right now. Check back soon.</p>
+        <Link href="/dashboard/search" className="inline-block mt-4 text-sm text-[#5c7d4e] hover:underline">Find other Pros</Link>
+      </div>
+    )
+  }
 
   const { data: services } = await supabase
     .from('pro_services')

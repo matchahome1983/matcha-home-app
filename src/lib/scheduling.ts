@@ -193,3 +193,14 @@ export function estimateArrival(args: {
 export function instantStartMs(nowMs: number, lowMin: number) {
   return Math.ceil((nowMs + lowMin * 60000) / 300000) * 300000
 }
+
+/** The soonest opening in the next `days` days (used for "Next opening" on search and Circle cards). */
+export function nextOpening(av: AvailabilitySlot[], busy: Busy[], nowMs: number, durationMin = 120, days = 14) {
+  const today = ymdInTz(nowMs)
+  for (let i = 0; i <= days; i++) {
+    const ymd = addDays(today, i)
+    const s = openSlotsForDate(ymd, av, busy, durationMin, nowMs)
+    if (s.length) return { ymd, ms: s[0] }
+  }
+  return null
+}

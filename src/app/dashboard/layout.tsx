@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import LogoutButton from './logout-button'
 import Image from 'next/image'
 
@@ -15,6 +16,7 @@ export default function DashboardLayout({
   const [profile, setProfile] = useState<any>(null)
   const [open, setOpen] = useState(false)
   const supabase = createClient()
+  const pathname = usePathname()
 
   useEffect(() => {
     async function load() {
@@ -57,6 +59,10 @@ export default function DashboardLayout({
         { href: '/dashboard/referrals', label: 'Referrals' },
         { href: '/dashboard/settings', label: 'Settings' },
       ]
+
+  const tabs = isPro
+    ? [['/dashboard', 'Home'], ['/dashboard/requests', 'Requests'], ['/dashboard/availability', 'Schedule'], ['/dashboard/bookings', 'Bookings'], ['/dashboard/messages', 'Messages']]
+    : [['/dashboard', 'Home'], ['/dashboard/search', 'Find'], ['/dashboard/circle', 'Circle'], ['/dashboard/bookings', 'Bookings'], ['/dashboard/messages', 'Messages']]
 
   return (
     <div className="min-h-screen bg-[#fbf8f3] flex flex-col">
@@ -113,9 +119,21 @@ export default function DashboardLayout({
         )}
       </header>
 
-      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full">
+      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-8 pb-24 md:pb-8 w-full">
         {children}
       </main>
+
+      <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#e8e0d5] flex pb-[env(safe-area-inset-bottom)]">
+        {tabs.map(([href, label]) => {
+          const on = href === '/dashboard' ? pathname === href : pathname.startsWith(href)
+          return (
+            <Link key={href} href={href} aria-current={on ? 'page' : undefined}
+              className={`flex-1 py-3 text-center text-xs font-medium ${on ? 'text-[#5c7d4e]' : 'text-gray-500'}`}>
+              {label}
+            </Link>
+          )
+        })}
+      </nav>
 
       <footer className="border-t border-[#e8e0d5] py-6 text-center text-xs text-gray-500">
         <p>Matcha Home connects clients with independent Pros. No employment relationship is created.</p>

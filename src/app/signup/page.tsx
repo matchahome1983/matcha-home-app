@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 
@@ -18,6 +18,13 @@ export default function LoginPage() {
   const [message, setMessage] = useState('')
   const supabase = createClient()
   const router = useRouter()
+
+  // A friend's link (?ref=CODE) fills in the referral code automatically.
+  useEffect(() => {
+    const r = new URLSearchParams(window.location.search).get('ref')
+    if (r) setReferralCode(r.toUpperCase())
+    if (new URLSearchParams(window.location.search).get('role') === 'pro') setRole('pro')
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

@@ -1,0 +1,56 @@
+MATCHA 3.0 APP UPDATE
+Built from your actual project (src_1.zip). Rebuilt: Find Pros (search + filters), Your Circle,
+Settings (dark mode, plan, referral link, pause), dark-mode styles, mobile bottom tab bar,
+signup referral link, and Pro page notice for paused/deactivated Pros.
+
+STEP 1 - Safety net. In Command Prompt, from C:\Matcha Home\matchahome\matcha-home-app:
+    git checkout -b matcha-3
+  (Work on a branch so the live site is untouched. Vercel gives the branch its own test link.)
+
+STEP 2 - Database. Supabase -> SQL Editor -> paste matcha3-foundation.sql -> Run.
+  Do this BEFORE testing. It also removes a double-booking rule from the earlier scheduling.sql that
+  would block bookings, because your booking form does not save an end time yet.
+
+STEP 3 - Unzip matcha-3.0-app.zip into C:\Matcha Home\matchahome\matcha-home-app and choose Replace.
+  Files changed or added:
+    src\app\globals.css, layout.tsx, signup\page.tsx
+    src\app\dashboard\layout.tsx
+    src\app\dashboard\search\page.tsx, circle\page.tsx, settings\page.tsx
+    src\app\dashboard\pro\[id]\page.tsx
+    src\components\circle-heart.tsx, settings-cards.tsx
+    src\lib\plans.ts, theme.ts, scheduling.ts
+  Then DELETE the leftover zip and this file from the project folder.
+
+STEP 4 - Test it:
+    npm run build
+    git add src
+    git commit -m "Matcha 3.0: search filters, Circle fixes, settings, referrals, dark mode"
+    git push -u origin matcha-3
+  Open the preview link Vercel shows for the matcha-3 branch. When happy, merge to main.
+
+WHAT CHANGED
+- Find Pros: filters for Available now, In my Circle, service, day, time of day, and max price; sorting;
+  "Next: Sat 9:00 AM" on every card; a heart on every card; filters live in the link so searches can be shared.
+  Deactivated and paused Pros no longer appear.
+- Circle: FIXED a bug. The Add to Circle button saved to circle_members, but the Circle page read a
+  different table (circle), so saved Pros could not show up. It now reads both. Cards show the next
+  opening and a Book again button.
+- Settings: working dark mode (Light / Dark / Match my device), plan card (the Upgrade button is a
+  placeholder; the comment in settings-cards.tsx says where Stripe connects), your personal referral
+  link, Pause account, plus your existing Deactivate and Delete.
+- Referrals: links look like matchahome-home.github.io/matchahome/?ref=CODE. The homepage passes the code on
+  to signup, which now fills the referral field automatically. When a referred person finishes their first
+  booking, the referrer gets +30 days of Plus (added to trial_ends_at). Assumes finished = status 'completed'.
+- Phones: bottom tab bar (Home, Find, Circle, Bookings, Messages; Pros get Requests and Schedule).
+- Dark mode now follows the Settings choice. I removed a CSS rule from globals.css that hid any element
+  with "open" in its class name on desktop.
+
+NOT DONE YET (needs a decision, then I can build it)
+1. Booking on the Pro page. Your calendar (availability-calendar.tsx) saves bookings straight from the
+   browser: no check for double bookings, no end time, and the time is read in the visitor's time zone.
+   The safer server-checked booking I built earlier (actions.ts, booking-request-form.tsx) is not used by
+   the page. I recommend switching to it while keeping your Plus check, family notes, recurring option,
+   and the message that is sent to the Pro.
+2. Welcome email with the referral link (needs an email service such as Resend).
+3. Rating filter and sort (needs your reviews table columns).
+4. Real payments for Plus.
