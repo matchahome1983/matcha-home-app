@@ -90,8 +90,8 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
           <h2 className="font-semibold mb-3">Services</h2>
           <div className="flex flex-wrap gap-2">
             {services.map((s: any) => (
-              <span key={s.services.name} className="bg-[#f0f7ed] text-[#5c7d4e] text-sm px-3 py-1 rounded-full">
-                {s.services.name}
+              <span key={s.services?.name || s.id} className="bg-[#f0f7ed] text-[#5c7d4e] text-sm px-3 py-1 rounded-full">
+                {s.services?.name}
               </span>
             ))}
           </div>
@@ -103,8 +103,8 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
           <h2 className="font-semibold mb-3">Certifications</h2>
           <div className="flex flex-wrap gap-2">
             {certs.map((c: any) => (
-              <span key={c.certifications.name} className="bg-blue-50 text-blue-800 text-sm px-3 py-1 rounded-full">
-                {c.certifications.name}
+              <span key={c.certifications?.name || c.id} className="bg-blue-50 text-blue-800 text-sm px-3 py-1 rounded-full">
+                {c.certifications?.name}
               </span>
             ))}
           </div>

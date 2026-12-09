@@ -4,47 +4,68 @@ import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 export default function AddToCircleButton({ proId }: { proId: string }) {
-  const [inCircle, setInCircle] = useState(false)
-  const [loading, setLoading] = useState(false)
   const supabase = createClient()
+  const [added, setAdded] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState<any>(null)
 
   useEffect(() => {
     async function check() {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      setUser(user)
+      if (!user) {
+        setLoading(false)
+        return
+      }
+
       const { data } = await supabase
-        .from('circles')
+        .from('circle_members')
         .select('id')
         .eq('client_id', user.id)
         .eq('pro_id', proId)
-        .single()
-      setInCircle(!!data)
+        .maybeSingle()
+
+      setAdded(!!data)
+      setLoading(false)
     }
     check()
   }, [proId])
 
-  async function handleToggle() {
+  async function toggle() {
+    if (!user) {
+      alert('Please log in')
+      return
+    }
     setLoading(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
 
-    if (inCircle) {
-      await supabase.from('circles').delete().eq('client_id', user.id).eq('pro_id', proId)
-      setInCircle(false)
+    if (added) {
+      await supabase
+        .from('circle_members')
+        .delete()
+        .eq('client_id', user.id)
+        .eq('pro_id', proId)
+      setAdded(false)
     } else {
-      await supabase.from('circles').insert({ client_id: user.id, pro_id: proId })
-      setInCircle(true)
+      await supabase
+        .from('circle_members')
+        .insert({ client_id: user.id, pro_id: proId })
+      setAdded(true)
     }
     setLoading(false)
   }
 
+  if (loading) return <button className="opacity-50 px-4 py-2 rounded-xl border" disabled>…</button>
+
   return (
     <button
-      onClick={handleToggle}
-      disabled={loading}
-      className="text-sm border border-[#f0ebe3] text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50 font-medium disabled:opacity-50"
+      onClick={toggle}
+      className={`px-4 py-2 rounded-xl text-sm font-medium border ${
+        added
+          ? 'bg-[#f0f7ed] border-[#5c7d4e] text-[#5c7d4e]'
+          : 'border-[#5c7d4e] text-[#5c7d4e]'
+      }`}
     >
-      {inCircle ? 'In Your Circle' : 'Add to Circle'}
+      {added ? 'In Circle' : 'Add to Circle'}
     </button>
   )
 }
