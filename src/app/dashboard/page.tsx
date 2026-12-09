@@ -17,12 +17,16 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function load() {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .select('id, full_name, city, hourly_rate, avatar_url, available_now')
         .eq('role', 'pro')
         .eq('available_now', true)
         .limit(6)
+
+      if (error) {
+        console.error('Profiles error:', error)
+      }
 
       setAvailableNow(data || [])
       setLoading(false)

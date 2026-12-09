@@ -20,22 +20,29 @@ export default function BookingsPage() {
   }, [user])
 
   async function load() {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('bookings')
-      .select(`
-        id, status, notes, family_notes, start_time, created_at,
-        profiles!pro_id(id, full_name, avatar_url)
-      `)
+      .select('id, status, notes, family_notes, start_time, created_at, pro_id')
       .eq('client_id', user.id)
       .order('created_at', { ascending: false })
 
-    setBookings(data || [])
-    setLoading(false)
-  }
+    if (error) console.error(error)
 
-  async function cancel(id: string) {
-    await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', id).eq('client_id', user.id)
-    load()
+    // Optional: fetch pro names
+    if (data && data.length) {
+      const proIds = [...new Set(data.map(b => b.pro_id))]
+      const { data: pros } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', proIds)
+
+      const proMap = Object.fromEntries((pros || []).map(p => [p.id, p.full_name]))
+      setBookings(data.map(b => ({ ...b, pro_name: proMap[b.pro_id] || 'Pro' })))
+    } else {
+      setBookings(data || [])
+    }
+
+    setLoading(false)
   }
 
   if (loading) return <p className="p-6">Loading…</p>
@@ -45,46 +52,22 @@ export default function BookingsPage() {
       <h1 className="text-2xl font-semibold mb-6">My Bookings</h1>
       {bookings.length === 0 && <p className="text-gray-500">No bookings yet.</p>}
 
-      {bookings.map((b) => {
-        const date = b.start_time ? b.start_time.split('T')[0] : ''
-        const time = b.start_time
-          ? new Date(b.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          : ''
-
-        return (
-          <div key={b.id} className="bg-white border rounded-2xl p-5 mb-4">
-            <div className="flex justify-between">
-              <div>
-                <p className="font-medium">{b.profiles?.full_name || 'Pro'}</p>
-                <p className="text-sm text-gray-500">
-                  {b.start_time ? new Date(b.start_time).toLocaleString() : 'Time TBD'}
-                </p>
-              </div>
-              <span className={`text-xs px-2 py-1 rounded-full ${
-                b.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                b.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100'
-              }`}>
-                {b.status}
-              </span>
+      {bookings.map((b) => (
+        <div key={b.id} className="bg-white border rounded-2xl p-5 mb-4">
+          <div className="flex justify-between">
+            <div>
+              <p className="font-medium">{b.pro_name || 'Pro'}</p>
+              <p className="text-sm text-gray-500">
+                {b.start_time ? new Date(b.start_time).toLocaleString() : 'Time TBD'}
+              </p>
             </div>
-
-            <div className="flex gap-4 mt-4 text-sm">
-              <Link href={`/dashboard/messages?with=${b.profiles?.id}`} className="text-[#5c7d4e] font-medium">
-                Message
-              </Link>
-              <Link
-                href={`/dashboard/pro/${b.profiles?.id}?rebook=1&date=${date}&time=${encodeURIComponent(time)}`}
-                className="text-[#5c7d4e] font-medium"
-              >
-                Book again
-              </Link>
-              {b.status === 'pending' && (
-                <button onClick={() => cancel(b.id)} className="text-red-600">Cancel</button>
-              )}
-            </div>
+            <span className="text-xs px-2 py-1 rounded-full bg-gray-100">{b.status}</span>
           </div>
-        )
-      })}
+          <Link href={`/dashboard/messages?with=${b.pro_id}`} className="text-sm text-[#5c7d4e] mt-3 inline-block">
+            Message
+          </Link>
+        </div>
+      ))}
     </div>
   )
 }

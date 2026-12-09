@@ -26,10 +26,12 @@ export default function SearchPage() {
 
   useEffect(() => {
     async function load() {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, city, hourly_rate, available_now, bio, avatar_url, last_active')
+        .select('id, full_name, city, hourly_rate, available_now, bio, avatar_url')
         .eq('role', 'pro')
+
+      if (error) console.error('Search error:', error)
 
       setPros(data || [])
       setLoading(false)
@@ -40,7 +42,6 @@ export default function SearchPage() {
   useEffect(() => {
     let result = [...pros]
 
-    // Search
     if (search.trim()) {
       const q = search.toLowerCase()
       result = result.filter(p =>
@@ -50,7 +51,6 @@ export default function SearchPage() {
       )
     }
 
-    // Service / Available Now filter
     if (activeService === 'available now') {
       result = result.filter(p => p.available_now)
     } else if (activeService !== 'all') {
@@ -60,7 +60,6 @@ export default function SearchPage() {
       )
     }
 
-    // Sort
     if (sortBy === 'available') {
       result.sort((a, b) => (b.available_now ? 1 : 0) - (a.available_now ? 1 : 0))
     } else if (sortBy === 'name') {
@@ -87,7 +86,6 @@ export default function SearchPage() {
         className="w-full border border-[#f0ebe3] rounded-xl px-4 py-3 mb-4 text-sm"
       />
 
-      {/* Filters */}
       <div className="flex gap-2 overflow-x-auto pb-3 mb-3 -mx-4 px-4 md:mx-0 md:px-0">
         {serviceFilters.map(f => (
           <button
@@ -104,7 +102,6 @@ export default function SearchPage() {
         ))}
       </div>
 
-      {/* Sort */}
       <div className="flex gap-2 mb-6 text-sm">
         <span className="text-gray-500 self-center">Sort:</span>
         {[
@@ -161,13 +158,6 @@ export default function SearchPage() {
                   )}
                 </div>
                 <p className="text-sm text-gray-600">{p.city} · ${p.hourly_rate}/hr</p>
-                {p.last_active && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    {new Date(p.last_active) > new Date(Date.now() - 86400000)
-                      ? 'Active today'
-                      : 'Active this week'}
-                  </p>
-                )}
               </div>
             </div>
           </Link>
