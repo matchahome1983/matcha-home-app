@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, Suspense } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 
-export default function MessagesPage() {
+function MessagesContent() {
   const supabase = createClient()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -201,5 +201,13 @@ export default function MessagesPage() {
         )}
       </div>
     </div>
+  )
+}
+
+export default function MessagesPage() {
+  return (
+    <Suspense fallback={<div className="p-6">Loading messages…</div>}>
+      <MessagesContent />
+    </Suspense>
   )
 }
