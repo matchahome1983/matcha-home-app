@@ -5,6 +5,7 @@ import Image from 'next/image'
 import AddToCircleButton from './add-to-circle-button'
 import AvailabilityCalendar from './availability-calendar'
 import { isHidden } from '@/lib/plans'
+import { Busy, HORIZON_DAYS, estimateArrival, getCoords } from '@/lib/scheduling'
 
 export default async function ProProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -49,17 +50,31 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
     .eq('pro_id', pro.id)
 
   let isPlus = false
+  let me: any = null
   if (user) {
     const { data: clientProfile } = await supabase
       .from('profiles')
-      .select('plan, trial_ends_at')
+      .select('*')
       .eq('id', user.id)
       .single()
 
+    me = clientProfile
     isPlus =
       clientProfile?.plan === 'plus' ||
       (!!clientProfile?.trial_ends_at && new Date(clientProfile.trial_ends_at) > new Date())
   }
+
+  // Booked times only (no names or notes), so the calendar can hide taken slots.
+  const nowMs = Date.now()
+  const { data: busyRows, error: busyErr } = await supabase.rpc('get_pro_busy_times', {
+    p_pro_id: pro.id,
+    p_from: new Date(nowMs - 86400000).toISOString(),
+    p_to: new Date(nowMs + (HORIZON_DAYS + 2) * 86400000).toISOString(),
+  })
+  if (busyErr) console.error('get_pro_busy_times failed (run matcha3-foundation.sql):', busyErr.message)
+  const busy: Busy[] = (busyRows || []).map((b: any) => ({ start: b.start_time, end: b.end_time }))
+  // Arrival estimate is worked out here so exact locations never reach the browser.
+  const eta = pro.available_now ? estimateArrival({ pro: getCoords(pro), client: getCoords(me), busy, nowMs }) : null
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -124,7 +139,11 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
       <AvailabilityCalendar
         proId={pro.id}
         availability={availability || []}
+        busy={busy}
+        busyLoadFailed={!!busyErr}
+        serverNow={nowMs}
         availableNow={!!pro.available_now}
+        eta={eta}
         isPlus={isPlus}
       />
 

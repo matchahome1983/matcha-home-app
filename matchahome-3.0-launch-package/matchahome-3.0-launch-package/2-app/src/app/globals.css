@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #fbf8f3;
+  --surface: #ffffff;
+  --tint: #f0f7ed;
+  --ink: #1d2a19;
+  --mute: #566351;
+  --line: #f0ebe3;
+  --brand: #5c7d4e;
+  --on-brand: #ffffff;
+}
+
+body { background: var(--bg); color: var(--ink); }
+
+/* Dark mode is controlled by the Settings toggle (data-theme set in layout.tsx). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10150f; --surface: #182017; --tint: #1d291b; --ink: #eef2ea;
+  --mute: #a3ae9e; --line: #2a3527; --brand: #8fb87e; --on-brand: #10150f;
+}
+html[data-theme="dark"] body { background: #10150f; color: #eef2ea; }
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-\[\#fbf8f3\] { background: #182017 !important; }
+html[data-theme="dark"] .bg-gray-50,
+html[data-theme="dark"] .bg-gray-200,
+html[data-theme="dark"] .bg-\[\#f0f7ed\],
+html[data-theme="dark"] .hover\:bg-\[\#f0f7ed\]:hover { background: #1d291b !important; }
+html[data-theme="dark"] .bg-green-50,
+html[data-theme="dark"] .bg-green-100 { background: #1b2e20 !important; }
+html[data-theme="dark"] .bg-blue-50 { background: #1b2733 !important; }
+html[data-theme="dark"] .bg-amber-50,
+html[data-theme="dark"] .bg-yellow-50 { background: #33291a !important; }
+html[data-theme="dark"] .bg-red-50\/40,
+html[data-theme="dark"] .bg-red-50 { background: #33201f !important; }
+html[data-theme="dark"] .border-\[\#f0ebe3\],
+html[data-theme="dark"] .border-\[\#e8e0d5\],
+html[data-theme="dark"] .border-gray-100,
+html[data-theme="dark"] .border-gray-200 { border-color: #2a3527 !important; }
+html[data-theme="dark"] .text-\[\#2c2c2c\],
+html[data-theme="dark"] .text-gray-900,
+html[data-theme="dark"] .text-gray-800,
+html[data-theme="dark"] .text-gray-700 { color: #eef2ea !important; }
+html[data-theme="dark"] .text-gray-600,
+html[data-theme="dark"] .text-gray-500,
+html[data-theme="dark"] .text-gray-400 { color: #a3ae9e !important; }
+html[data-theme="dark"] .text-\[\#5c7d4e\] { color: #8fb87e !important; }
+html[data-theme="dark"] .text-green-800,
+html[data-theme="dark"] .text-green-700 { color: #9fd4ab !important; }
+html[data-theme="dark"] .text-blue-800 { color: #9cc3e6 !important; }
+html[data-theme="dark"] .bg-\[\#5c7d4e\] { background: #4f7342 !important; color: #ffffff !important; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select { background-color: #182017; color: #eef2ea; }
+
+/* Filter rows scroll sideways on phones */
+@media (max-width: 768px) {
+  .filter-row, .filters { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap !important; }
+}
+
+/* ---- Matcha 3.1 polish: fonts, focus, motion ---- */
+body { font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2 { font-family: var(--font-display), Georgia, serif; letter-spacing: -0.01em; }
+:focus-visible { outline: 3px solid #5c7d4e; outline-offset: 2px; }
+html[data-theme="dark"] :focus-visible { outline-color: #8fb87e; }
+a, button { transition: background-color .15s, border-color .15s, color .15s, transform .15s; }
+button:not(:disabled) { cursor: pointer; }
+.skeleton { background: linear-gradient(90deg, #efeae0 25%, #f7f3ea 50%, #efeae0 75%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 1rem; }
+html[data-theme="dark"] .skeleton { background: linear-gradient(90deg, #1d291b 25%, #243424 50%, #1d291b 75%); background-size: 200% 100%; }
+@keyframes sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

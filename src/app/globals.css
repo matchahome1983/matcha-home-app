@@ -59,3 +59,15 @@ html[data-theme="dark"] select { background-color: #182017; color: #eef2ea; }
 @media (max-width: 768px) {
   .filter-row, .filters { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap !important; }
 }
+
+/* ---- Matcha 3.1 polish: fonts, focus, motion ---- */
+body { font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2 { font-family: var(--font-display), Georgia, serif; letter-spacing: -0.01em; }
+:focus-visible { outline: 3px solid #5c7d4e; outline-offset: 2px; }
+html[data-theme="dark"] :focus-visible { outline-color: #8fb87e; }
+a, button { transition: background-color .15s, border-color .15s, color .15s, transform .15s; }
+button:not(:disabled) { cursor: pointer; }
+.skeleton { background: linear-gradient(90deg, #efeae0 25%, #f7f3ea 50%, #efeae0 75%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 1rem; }
+html[data-theme="dark"] .skeleton { background: linear-gradient(90deg, #1d291b 25%, #243424 50%, #1d291b 75%); background-size: 200% 100%; }
+@keyframes sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
