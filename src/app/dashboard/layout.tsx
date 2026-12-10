@@ -3,9 +3,9 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import LogoutButton from './logout-button'
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 
 export default function DashboardLayout({
   children,
@@ -15,7 +15,7 @@ export default function DashboardLayout({
   const [user, setUser] = useState<any>(null)
   const [profile, setProfile] = useState<any>(null)
   const [open, setOpen] = useState(false)
-  const supabase = createClient()
+  const [supabase] = useState(() => createClient())
   const pathname = usePathname()
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function DashboardLayout({
       setProfile(data)
     }
     load()
-  }, [])
+  }, [supabase])
 
   const isPro = profile?.role === 'pro'
 
@@ -60,10 +60,6 @@ export default function DashboardLayout({
         { href: '/dashboard/settings', label: 'Settings' },
       ]
 
-  const tabs = isPro
-    ? [['/dashboard', 'Home'], ['/dashboard/requests', 'Requests'], ['/dashboard/availability', 'Schedule'], ['/dashboard/bookings', 'Bookings'], ['/dashboard/messages', 'Messages']]
-    : [['/dashboard', 'Home'], ['/dashboard/search', 'Find'], ['/dashboard/circle', 'Circle'], ['/dashboard/bookings', 'Bookings'], ['/dashboard/messages', 'Messages']]
-
   return (
     <div className="min-h-screen bg-[#fbf8f3] flex flex-col">
       <header className="bg-white border-b border-[#e8e0d5] sticky top-0 z-40">
@@ -79,7 +75,6 @@ export default function DashboardLayout({
             />
           </Link>
 
-          {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-6 text-sm">
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href} className="hover:text-[#5c7d4e]">
@@ -89,7 +84,6 @@ export default function DashboardLayout({
             <LogoutButton />
           </nav>
 
-          {/* Mobile menu button */}
           <button
             className="md:hidden border border-[#e8e0d5] rounded-lg w-10 h-10 text-xl flex items-center justify-center"
             onClick={() => setOpen(!open)}
@@ -99,7 +93,6 @@ export default function DashboardLayout({
           </button>
         </div>
 
-        {/* Mobile menu */}
         {open && (
           <div className="md:hidden border-t border-[#e8e0d5] bg-white px-4 py-2 flex flex-col">
             {navLinks.map((link) => (
@@ -119,21 +112,9 @@ export default function DashboardLayout({
         )}
       </header>
 
-      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-8 pb-24 md:pb-8 w-full">
+      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full">
         {children}
       </main>
-
-      <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#e8e0d5] flex pb-[env(safe-area-inset-bottom)]">
-        {tabs.map(([href, label]) => {
-          const on = href === '/dashboard' ? pathname === href : pathname.startsWith(href)
-          return (
-            <Link key={href} href={href} aria-current={on ? 'page' : undefined}
-              className={`flex-1 py-3 text-center text-xs font-medium ${on ? 'text-[#5c7d4e]' : 'text-gray-500'}`}>
-              {label}
-            </Link>
-          )
-        })}
-      </nav>
 
       <footer className="border-t border-[#e8e0d5] py-6 text-center text-xs text-gray-500">
         <p>Matcha Home connects clients with independent Pros. No employment relationship is created.</p>
