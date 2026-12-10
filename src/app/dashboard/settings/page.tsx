@@ -14,7 +14,10 @@ export default function SettingsPage() {
 
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) {
+      setLoading(false)
+      return
+    }
 
     await supabase
       .from('profiles')
@@ -30,7 +33,9 @@ export default function SettingsPage() {
       <h1 className="text-2xl font-semibold mb-6">Settings</h1>
       <div className="bg-white border rounded-2xl p-6">
         <h2 className="font-medium mb-2">Account</h2>
-        <p className="text-sm text-gray-600 mb-4">Deactivate your account if you no longer want to use Matcha Home.</p>
+        <p className="text-sm text-gray-600 mb-4">
+          Deactivate your account if you no longer want to use Matcha Home.
+        </p>
         <button
           onClick={deactivate}
           disabled={loading}
@@ -41,3 +46,4 @@ export default function SettingsPage() {
       </div>
     </div>
   )
+}
