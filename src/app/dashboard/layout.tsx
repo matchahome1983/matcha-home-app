@@ -15,10 +15,11 @@ export default function DashboardLayout({
   const [user, setUser] = useState<any>(null)
   const [profile, setProfile] = useState<any>(null)
   const [open, setOpen] = useState(false)
-  const [supabase] = useState(() => createClient())
   const pathname = usePathname()
 
   useEffect(() => {
+    const supabase = createClient()
+
     async function load() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
@@ -35,7 +36,7 @@ export default function DashboardLayout({
       setProfile(data)
     }
     load()
-  }, [supabase])
+  }, [])
 
   const isPro = profile?.role === 'pro'
 
