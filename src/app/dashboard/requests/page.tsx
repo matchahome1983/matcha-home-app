@@ -5,83 +5,43 @@ import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 
 export default function RequestsPage() {
-  const supabase = createClient()
   const [user, setUser] = useState<any>(null)
   const [requests, setRequests] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUser(data.user))
+    const supabase = createClient()
+
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser()
+      setUser(user)
+      if (!user) {
+        setLoading(false)
+        return
+      }
+
+      const { data } = await supabase
+        .from('bookings')
+        .select(`
+          id, status, notes, family_notes, start_time, created_at, client_id,
+          profiles!client_id(full_name, avatar_url)
+        `)
+        .eq('pro_id', user.id)
+        .in('status', ['pending', 'confirmed'])
+        .order('created_at', { ascending: false })
+
+      setRequests(data || [])
+      setLoading(false)
+    }
+    load()
   }, [])
 
-  useEffect(() => {
+  async function updateStatus(bookingId: string, status: 'confirmed' | 'declined' | 'cancelled') {
     if (!user) return
-    load()
-  }, [user])
-
-  async function load() {
-    setLoading(true)
-    const { data } = await supabase
-      .from('bookings')
-      .select(`
-        id, status, notes, family_notes, start_time, created_at, client_id,
-        profiles!client_id(full_name, avatar_url)
-      `)
-      .eq('pro_id', user.id)
-      .in('status', ['pending', 'confirmed'])
-      .order('created_at', { ascending: false })
-
-    setRequests(data || [])
-    setLoading(false)
-  }
-
-  async function checkConflict(startTime: string) {
-    if (!startTime) return false
-    const start = new Date(startTime)
-    const end = new Date(start.getTime() + 3 * 60 * 60 * 1000) // 3-hour window
-
-    const { data } = await supabase
-      .from('bookings')
-      .select('id')
-      .eq('pro_id', user.id)
-      .eq('status', 'confirmed')
-      .gte('start_time', start.toISOString())
-      .lte('start_time', end.toISOString())
-
-    return (data?.length || 0) > 0
-  }
-
-  async function updateStatus(bookingId: string, status: 'confirmed' | 'declined' | 'cancelled', startTime?: string) {
-    if (status === 'confirmed' && startTime) {
-      const hasConflict = await checkConflict(startTime)
-      if (hasConflict) {
-        const ok = confirm('This overlaps another confirmed booking. Confirm anyway?')
-        if (!ok) return
-      }
-    }
-
-    const { error } = await supabase
-      .from('bookings')
-      .update({ status })
-      .eq('id', bookingId)
-      .eq('pro_id', user.id)
-
-    if (error) {
-      alert(error.message)
-      return
-    }
-
-    const booking = requests.find((r) => r.id === bookingId)
-    if (booking) {
-      await supabase.from('messages').insert({
-        sender_id: user.id,
-        receiver_id: booking.client_id,
-        booking_id: bookingId,
-        content: `Booking ${status}.`
-      })
-    }
-
-    load()
+    const supabase = createClient()
+    await supabase.from('bookings').update({ status }).eq('id', bookingId).eq('pro_id', user.id)
+    // simple reload
+    window.location.reload()
   }
 
   if (loading) return <p className="p-6">Loading…</p>
@@ -93,14 +53,13 @@ export default function RequestsPage() {
 
       {requests.map((r) => (
         <div key={r.id} className="bg-white border rounded-2xl p-5 mb-4">
-          <div className="flex justify-between items-start">
+          <div className="flex justify-between">
             <div>
               <p className="font-medium">{r.profiles?.full_name || 'Client'}</p>
               <p className="text-sm text-gray-500">
                 {r.start_time ? new Date(r.start_time).toLocaleString() : 'Time TBD'}
               </p>
               {r.notes && <p className="text-sm mt-2">Notes: {r.notes}</p>}
-              {r.family_notes && <p className="text-sm text-gray-600">Family: {r.family_notes}</p>}
             </div>
             <span className="text-xs px-2 py-1 rounded-full bg-gray-100">{r.status}</span>
           </div>
@@ -108,7 +67,7 @@ export default function RequestsPage() {
           {r.status === 'pending' && (
             <div className="flex gap-3 mt-4">
               <button
-                onClick={() => updateStatus(r.id, 'confirmed', r.start_time)}
+                onClick={() => updateStatus(r.id, 'confirmed')}
                 className="bg-[#5c7d4e] text-white px-4 py-2 rounded-xl text-sm"
               >
                 Confirm
@@ -122,10 +81,7 @@ export default function RequestsPage() {
             </div>
           )}
 
-          <Link
-            href={`/dashboard/messages?with=${r.client_id}`}
-            className="inline-block mt-3 text-sm text-[#5c7d4e]"
-          >
+          <Link href={`/dashboard/messages?with=${r.client_id}`} className="inline-block mt-3 text-sm text-[#5c7d4e]">
             Message client
           </Link>
         </div>
