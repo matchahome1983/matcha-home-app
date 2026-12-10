@@ -29,14 +29,14 @@ export default function BookingsPage() {
       if (error) console.error(error)
 
       if (data && data.length) {
-        const proIds = [...new Set(data.map(b => b.pro_id))]
+        const proIds = [...new Set(data.map((b: any) => b.pro_id))]
         const { data: pros } = await supabase
           .from('profiles')
           .select('id, full_name')
           .in('id', proIds)
 
         const proMap = Object.fromEntries((pros || []).map(p => [p.id, p.full_name]))
-        setBookings(data.map(b => ({ ...b, pro_name: proMap[b.pro_id] || 'Pro' })))
+        setBookings(data.map((b: any) => ({ ...b, pro_name: proMap[b.pro_id] || 'Pro' })))
       } else {
         setBookings(data || [])
       }

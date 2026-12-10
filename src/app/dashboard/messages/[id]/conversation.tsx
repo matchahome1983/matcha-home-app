@@ -44,7 +44,7 @@ export default function Conversation({
           table: 'messages',
           filter: `receiver_id=eq.${currentUserId}`,
         },
-        (payload) => {
+        (payload: any) => {
           if (payload.new.sender_id === otherId) {
             setMessages((prev) => [...prev, payload.new])
           }
