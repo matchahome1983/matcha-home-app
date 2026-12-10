@@ -19,7 +19,7 @@ function MessagesContent() {
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data }: any) => {
       if (!data.user) router.push('/login')
       else setUser(data.user)
     })
@@ -76,7 +76,7 @@ function MessagesContent() {
 
     channel = supabase
       .channel('messages-realtime')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload: any) => {
         const m = payload.new
         if ((m.sender_id === user.id && m.receiver_id === withUser) || (m.sender_id === withUser && m.receiver_id === user.id)) {
           setMessages((prev) => [...prev, m])
