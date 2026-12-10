@@ -6,29 +6,52 @@ import { createClient } from '@/lib/supabase/client'
 const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 
 export default function AvailabilityEditor() {
-  const supabase = createClient()
   const [slots, setSlots] = useState<any[]>([])
   const [user, setUser] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUser(data.user))
+    const supabase = createClient()
+
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser()
+      setUser(user)
+      if (!user) {
+        setLoading(false)
+        return
+      }
+
+      const { data } = await supabase
+        .from('availability')
+        .select('*')
+        .eq('pro_id', user.id)
+
+      setSlots(data || [])
+      setLoading(false)
+    }
+    load()
   }, [])
 
-  useEffect(() => {
-    if (!user) return
-    supabase.from('availability').select('*').eq('pro_id', user.id).then(({ data }) => setSlots(data || []))
-  }, [user])
-
   async function addSlot(day: string, start: string, end: string) {
-    await supabase.from('availability').insert({ pro_id: user.id, day_of_week: day, start_time: start, end_time: end })
+    if (!user) return
+    const supabase = createClient()
+    await supabase.from('availability').insert({
+      pro_id: user.id,
+      day_of_week: day,
+      start_time: start,
+      end_time: end
+    })
     const { data } = await supabase.from('availability').select('*').eq('pro_id', user.id)
     setSlots(data || [])
   }
 
   async function remove(id: string) {
+    const supabase = createClient()
     await supabase.from('availability').delete().eq('id', id)
     setSlots(slots.filter(s => s.id !== id))
   }
+
+  if (loading) return <p className="p-6">Loading…</p>
 
   return (
     <div className="max-w-2xl mx-auto">
