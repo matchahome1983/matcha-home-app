@@ -5,11 +5,12 @@ import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 
 export default function CircleFeed() {
-  const supabase = createClient()
   const [recent, setRecent] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const supabase = createClient()
+
     async function load() {
       const { data } = await supabase
         .from('bookings')
