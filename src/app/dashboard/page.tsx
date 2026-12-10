@@ -6,17 +6,17 @@ import Link from 'next/link'
 import Image from 'next/image'
 
 export default function DashboardPage() {
-  const supabase = createClient()
   const [user, setUser] = useState<any>(null)
   const [availableNow, setAvailableNow] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUser(data.user))
-  }, [])
+    const supabase = createClient()
 
-  useEffect(() => {
     async function load() {
+      const { data: { user } } = await supabase.auth.getUser()
+      setUser(user)
+
       const { data, error } = await supabase
         .from('profiles')
         .select('id, full_name, city, hourly_rate, avatar_url, available_now')
@@ -24,10 +24,7 @@ export default function DashboardPage() {
         .eq('available_now', true)
         .limit(6)
 
-      if (error) {
-        console.error('Profiles error:', error)
-      }
-
+      if (error) console.error('Profiles error:', error)
       setAvailableNow(data || [])
       setLoading(false)
     }
