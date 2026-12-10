@@ -4,26 +4,37 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 export default function EarningsPage() {
-  const supabase = createClient()
   const [bookings, setBookings] = useState<any[]>([])
   const [user, setUser] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUser(data.user))
+    const supabase = createClient()
+
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser()
+      setUser(user)
+      if (!user) {
+        setLoading(false)
+        return
+      }
+
+      const { data } = await supabase
+        .from('bookings')
+        .select('id, status, start_time, notes')
+        .eq('pro_id', user.id)
+        .eq('status', 'completed')
+        .order('start_time', { ascending: false })
+
+      setBookings(data || [])
+      setLoading(false)
+    }
+    load()
   }, [])
 
-  useEffect(() => {
-    if (!user) return
-    supabase
-      .from('bookings')
-      .select('id, status, start_time, notes')
-      .eq('pro_id', user.id)
-      .eq('status', 'completed')
-      .order('start_time', { ascending: false })
-      .then(({ data }) => setBookings(data || []))
-  }, [user])
-
   const total = bookings.length * 25 // placeholder rate
+
+  if (loading) return <p className="p-6">Loading…</p>
 
   return (
     <div className="max-w-2xl mx-auto">
