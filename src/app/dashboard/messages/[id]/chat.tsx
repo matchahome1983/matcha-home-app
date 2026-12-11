@@ -27,7 +27,7 @@ export default function Chat({
           table: 'messages',
           filter: `or(and(sender_id.eq.${currentUserId},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${currentUserId}))`,
         },
-        (payload: any) => {
+        (payload) => {
           setMessages((prev) => [...prev, payload.new])
         }
       )

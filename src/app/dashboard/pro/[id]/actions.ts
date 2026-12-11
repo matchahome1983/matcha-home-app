@@ -58,6 +58,9 @@ export async function createBooking(input: Input): Promise<BookingResult> {
   if (!pro) return { ok: false, error: 'We could not find that Pro.' }
   if (isHidden(pro)) return { ok: false, error: 'This Pro is taking a break and is not accepting bookings right now.' }
 
+  const { data: isBlocked } = await supabase.rpc('is_blocked_between', { p_other: pro.id })
+  if (isBlocked === true) return { ok: false, error: 'You cannot book this Pro.' }
+
   // Booked times, from a database function that returns times only (no names or notes).
   const from = new Date(nowMs - 86400000).toISOString()
   const to = new Date(nowMs + (HORIZON_DAYS + 2) * 86400000).toISOString()
@@ -126,7 +129,7 @@ export async function createBooking(input: Input): Promise<BookingResult> {
     user_id: pro.id,
     title: input.instant ? 'New Instant Booking' : 'New Booking Request',
     body: input.instant ? 'A client just booked you.' : 'A client sent you a booking request.',
-    link: '/dashboard/requests',
+    link: `/dashboard/bookings/${data.id}`,
   })
   if (noteErr) console.error('notification insert failed', noteErr)
 

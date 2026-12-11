@@ -5,53 +5,44 @@ import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 
 export default function BookingsPage() {
+  const supabase = createClient()
   const [user, setUser] = useState<any>(null)
   const [bookings, setBookings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const supabase = createClient()
-
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser()
-      setUser(user)
-      if (!user) {
-        setLoading(false)
-        return
-      }
-
-      const { data, error } = await supabase
-        .from('bookings')
-        .select('id, status, notes, family_notes, start_time, created_at, pro_id')
-        .eq('client_id', user.id)
-        .order('created_at', { ascending: false })
-
-      if (error) console.error(error)
-
-      if (data && data.length) {
-        const proIds = [...new Set(data.map((b: any) => b.pro_id))]
-        const { data: pros } = await supabase
-          .from('profiles')
-          .select('id, full_name')
-          .in('id', proIds)
-
-        const proMap = Object.fromEntries((pros || []).map(p => [p.id, p.full_name]))
-        setBookings(data.map((b: any) => ({ ...b, pro_name: proMap[b.pro_id] || 'Pro' })))
-      } else {
-        setBookings(data || [])
-      }
-
-      setLoading(false)
-    }
-    load()
+    supabase.auth.getUser().then(({ data }) => setUser(data.user))
   }, [])
 
-  async function cancel(id: string) {
+  useEffect(() => {
     if (!user) return
-    const supabase = createClient()
-    await supabase.from('bookings').update({ status: 'cancelled' }).eq('id', id).eq('client_id', user.id)
-    // reload
-    window.location.reload()
+    load()
+  }, [user])
+
+  async function load() {
+    const { data, error } = await supabase
+      .from('bookings')
+      .select('id, status, notes, family_notes, start_time, created_at, pro_id')
+      .eq('client_id', user.id)
+      .order('created_at', { ascending: false })
+
+    if (error) console.error(error)
+
+    // Optional: fetch pro names
+    if (data && data.length) {
+      const proIds = [...new Set(data.map(b => b.pro_id))]
+      const { data: pros } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', proIds)
+
+      const proMap = Object.fromEntries((pros || []).map(p => [p.id, p.full_name]))
+      setBookings(data.map(b => ({ ...b, pro_name: proMap[b.pro_id] || 'Pro' })))
+    } else {
+      setBookings(data || [])
+    }
+
+    setLoading(false)
   }
 
   if (loading) return <p className="p-6">Loading…</p>
@@ -72,13 +63,9 @@ export default function BookingsPage() {
             </div>
             <span className="text-xs px-2 py-1 rounded-full bg-gray-100">{b.status}</span>
           </div>
-          <div className="flex gap-4 mt-4 text-sm">
-            <Link href={`/dashboard/messages?with=${b.pro_id}`} className="text-[#5c7d4e] font-medium">
-              Message
-            </Link>
-            {b.status === 'pending' && (
-              <button onClick={() => cancel(b.id)} className="text-red-600">Cancel</button>
-            )}
+          <div className="flex gap-4 mt-3">
+            <Link href={`/dashboard/messages?with=${b.pro_id}`} className="text-sm text-[#5c7d4e]">Message</Link>
+            <Link href={`/dashboard/bookings/${b.id}`} className="text-sm text-[#5c7d4e]">Details and safety</Link>
           </div>
         </div>
       ))}

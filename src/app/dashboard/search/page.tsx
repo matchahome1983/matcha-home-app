@@ -63,7 +63,9 @@ export default function SearchPage() {
         supabase.from('availability').select('pro_id, day_of_week, start_time, end_time'),
         user ? supabase.from('circle_members').select('pro_id').eq('client_id', user.id) : Promise.resolve({ data: [] as any[] }),
       ])
-      const list = (prof.data || []).filter((p: any) => !isHidden(p))
+      const { data: bl } = user ? await supabase.from('blocks').select('blocked_id').eq('blocker_id', user.id) : { data: [] as any[] }
+      const blocked = new Set((bl || []).map((r: any) => r.blocked_id))
+      const list = (prof.data || []).filter((p: any) => !isHidden(p) && !blocked.has(p.id))
       const group = (rows: any[] | null, key: string) => {
         const m: Record<string, string[]> = {}
         ;(rows || []).forEach((r: any) => { const n = one(r[key])?.name; if (n) (m[r.pro_id] ||= []).push(n) })
@@ -123,88 +125,91 @@ export default function SearchPage() {
   }, [pros, services, avail, circle, next, q, service, nowOnly, circleOnly, day, time, maxRate, sort])
 
   const active = [q, service, nowOnly, circleOnly, day, time, maxRate].some(Boolean)
+  const activeCount = [service, nowOnly, circleOnly, day, time, maxRate].filter(Boolean).length
   const clear = () => { setQ(''); setService(''); setNowOnly(false); setCircleOnly(false); setDay(''); setTime(''); setMaxRate('') }
-  const chip = (on: boolean) =>
-    `flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium border whitespace-nowrap ${on ? 'bg-[#5c7d4e] text-white border-[#5c7d4e]' : 'bg-white border-[#f0ebe3] text-gray-700'}`
-  const sel = 'border border-[#f0ebe3] rounded-xl px-3 py-2 text-sm bg-white'
+  const sel = 'w-full border border-[#e8e0d5] rounded-xl px-3 py-2.5 text-base lg:text-sm bg-white'
+  const label = 'block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1.5'
+  const check = 'flex items-center gap-2.5 text-sm py-1.5 cursor-pointer'
 
-  if (loading) return <p className="p-6">Loading Pros…</p>
+  if (loading) return <div className="grid lg:grid-cols-[280px_1fr] gap-8"><div className="skeleton h-96 hidden lg:block" /><div className="space-y-3"><div className="skeleton h-28" /><div className="skeleton h-28" /><div className="skeleton h-28" /></div></div>
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-1">Find Pros</h1>
-      <p className="text-sm text-gray-500 mb-4" aria-live="polite">{results.length} {results.length === 1 ? 'Pro' : 'Pros'}</p>
-
-      <input type="search" placeholder="Search name, city, or service…" value={q} onChange={e => setQ(e.target.value)}
-        className="w-full border border-[#f0ebe3] rounded-xl px-4 py-3 mb-3 text-sm" />
-
-      <div className="filter-row flex gap-2 overflow-x-auto pb-3 mb-2 -mx-4 px-4 md:mx-0 md:px-0">
-        <button onClick={() => setNowOnly(!nowOnly)} aria-pressed={nowOnly} className={chip(nowOnly)}>Available now</button>
-        <button onClick={() => setCircleOnly(!circleOnly)} aria-pressed={circleOnly} className={chip(circleOnly)}>♥ In my Circle</button>
-        {serviceOptions.map(s => (
-          <button key={s} onClick={() => setService(service === s ? '' : s)} aria-pressed={service === s} className={chip(service === s)}>{s}</button>
-        ))}
+    <div className="max-w-6xl mx-auto">
+      <div className="flex items-end justify-between gap-4 mb-5">
+        <div>
+          <h1 className="text-3xl font-semibold">Find Pros</h1>
+          <p className="text-sm text-gray-500 mt-1" aria-live="polite">{results.length} {results.length === 1 ? 'Pro' : 'Pros'} available to book</p>
+        </div>
+        <button onClick={() => setShowMore(true)} className="lg:hidden border border-[#e8e0d5] bg-white rounded-full px-4 py-2 text-sm font-medium">
+          Filters{activeCount ? ` (${activeCount})` : ''}
+        </button>
       </div>
 
-      <button onClick={() => setShowMore(!showMore)} className="text-sm text-[#5c7d4e] font-medium mb-3">
-        {showMore ? 'Fewer filters' : 'More filters: day, time, price'}
-      </button>
-      {showMore && (
-        <div className="flex flex-wrap gap-2 mb-4">
-          <select aria-label="Day" value={day} onChange={e => setDay(e.target.value)} className={sel}>
-            <option value="">Any day</option>{DAYS.map(d => <option key={d}>{d}</option>)}
-          </select>
-          <select aria-label="Time of day" value={time} onChange={e => setTime(e.target.value)} className={sel}>
-            <option value="">Any time</option>{Object.keys(TIMES).map(t => <option key={t}>{t}</option>)}
-          </select>
-          <select aria-label="Maximum hourly rate" value={maxRate} onChange={e => setMaxRate(e.target.value)} className={sel}>
-            <option value="">Any price</option>{[20, 25, 30, 40, 50].map(r => <option key={r} value={r}>Up to ${r}/hr</option>)}
-          </select>
-        </div>
-      )}
+      <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-8">
+        <aside aria-label="Filters" className={`${showMore ? 'fixed inset-0 z-50 bg-white overflow-y-auto p-5 pb-28' : 'hidden'} lg:block lg:static lg:z-auto lg:bg-transparent lg:p-0 lg:overflow-visible lg:self-start lg:sticky lg:top-24`}>
+          <div className="lg:bg-white lg:border lg:border-[#f0ebe3] lg:rounded-2xl lg:p-5 space-y-5">
+            <div className="flex items-center justify-between lg:hidden"><h2 className="text-xl font-semibold">Filters</h2><button onClick={() => setShowMore(false)} className="text-sm text-[#5c7d4e] font-medium">Close</button></div>
+            <div><label className={label} htmlFor="q">Search</label>
+              <input id="q" type="search" placeholder="Name, city, or service" value={q} onChange={e => setQ(e.target.value)} className={sel} /></div>
+            <div>
+              <label className={check}><input type="checkbox" checked={nowOnly} onChange={e => setNowOnly(e.target.checked)} /> Available now</label>
+              <label className={check}><input type="checkbox" checked={circleOnly} onChange={e => setCircleOnly(e.target.checked)} /> In my Circle</label>
+            </div>
+            {serviceOptions.length > 0 && (
+              <div><label className={label} htmlFor="svc">Service</label>
+                <select id="svc" value={service} onChange={e => setService(e.target.value)} className={sel}><option value="">Any service</option>{serviceOptions.map(s => <option key={s}>{s}</option>)}</select></div>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <div><label className={label} htmlFor="day">Day</label>
+                <select id="day" value={day} onChange={e => setDay(e.target.value)} className={sel}><option value="">Any</option>{DAYS.map(d => <option key={d}>{d}</option>)}</select></div>
+              <div><label className={label} htmlFor="tm">Time</label>
+                <select id="tm" value={time} onChange={e => setTime(e.target.value)} className={sel}><option value="">Any</option>{Object.keys(TIMES).map(t => <option key={t}>{t}</option>)}</select></div>
+            </div>
+            <div><label className={label} htmlFor="rate">Price</label>
+              <select id="rate" value={maxRate} onChange={e => setMaxRate(e.target.value)} className={sel}><option value="">Any price</option>{[20, 25, 30, 40, 50].map(r => <option key={r} value={r}>Up to ${r}/hr</option>)}</select></div>
+            <div><label className={label} htmlFor="sort">Sort by</label>
+              <select id="sort" value={sort} onChange={e => setSort(e.target.value)} className={sel}><option value="soonest">Soonest available</option><option value="rate">Price: low to high</option><option value="name">Name</option></select></div>
+            {active && <button onClick={clear} className="text-sm text-[#5c7d4e] font-medium">Clear all filters</button>}
+            <button onClick={() => setShowMore(false)} className="lg:hidden fixed bottom-4 inset-x-5 bg-[#5c7d4e] text-white py-3.5 rounded-xl font-medium shadow-lg">Show {results.length} {results.length === 1 ? 'Pro' : 'Pros'}</button>
+          </div>
+        </aside>
 
-      <div className="flex items-center gap-2 mb-5 text-sm">
-        <label htmlFor="sort" className="text-gray-500">Sort:</label>
-        <select id="sort" value={sort} onChange={e => setSort(e.target.value)} className={sel}>
-          <option value="soonest">Soonest available</option><option value="rate">Price: low to high</option><option value="name">Name</option>
-        </select>
-        {active && <button onClick={clear} className="ml-auto text-[#5c7d4e] font-medium">Clear filters</button>}
-      </div>
-
-      {results.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-gray-500">No Pros match those filters.</p>
-          <p className="text-sm text-gray-400 mt-1">Try a different day or time, or raise your price limit.</p>
-          <button onClick={clear} className="mt-3 text-[#5c7d4e] text-sm font-medium">Clear filters</button>
-        </div>
-      )}
-
-      <div className="space-y-3">
-        {results.map(p => {
-          const n = next[p.id]
-          const svc = (services[p.id] || []).slice(0, 3)
-          return (
-            <Link key={p.id} href={`/dashboard/pro/${p.id}`} className="block bg-white border border-[#f0ebe3] rounded-2xl p-4 hover:border-[#5c7d4e]">
-              <div className="flex items-start gap-4">
-                <div className="w-14 h-14 rounded-full bg-[#f0f7ed] overflow-hidden flex items-center justify-center text-lg font-medium text-[#5c7d4e] flex-shrink-0">
-                  {p.avatar_url ? <Image src={p.avatar_url} alt="" width={56} height={56} className="object-cover" /> : (p.full_name || 'P')[0]}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-start gap-2">
-                    <h2 className="font-semibold truncate">{p.full_name}</h2>
-                    <CircleHeart proId={p.id} initial={circle.has(p.id)} onChange={a => setCircle(s => { const t = new Set(s); a ? t.add(p.id) : t.delete(p.id); return t })} />
+        <section>
+          {results.length === 0 && (
+            <div className="text-center py-16 bg-white border border-[#f0ebe3] rounded-2xl">
+              <p className="text-gray-600">No Pros match those filters.</p>
+              <p className="text-sm text-gray-400 mt-1">Try a different day or time, or raise your price limit.</p>
+              <button onClick={clear} className="mt-3 text-[#5c7d4e] text-sm font-medium">Clear filters</button>
+            </div>
+          )}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            {results.map(p => {
+              const n = next[p.id]
+              const svc = (services[p.id] || []).slice(0, 3)
+              return (
+                <Link key={p.id} href={`/dashboard/pro/${p.id}`} className="block bg-white border border-[#f0ebe3] rounded-2xl p-5 hover:border-[#5c7d4e] hover:shadow-sm">
+                  <div className="flex items-start gap-4">
+                    <div className="w-16 h-16 rounded-full bg-[#f0f7ed] overflow-hidden flex items-center justify-center text-xl font-medium text-[#5c7d4e] flex-shrink-0">
+                      {p.avatar_url ? <Image src={p.avatar_url} alt="" width={64} height={64} className="object-cover w-full h-full" /> : (p.full_name || 'P')[0]}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-start gap-2">
+                        <h2 className="font-semibold text-lg truncate">{p.full_name}</h2>
+                        <CircleHeart proId={p.id} initial={circle.has(p.id)} onChange={a => setCircle(s => { const t = new Set(s); a ? t.add(p.id) : t.delete(p.id); return t })} />
+                      </div>
+                      <p className="text-sm text-gray-600">{p.city}{p.hourly_rate ? ` · $${p.hourly_rate}/hr` : ''}{(certs[p.id] || []).length ? ` · ${(certs[p.id] || []).length} cert${(certs[p.id] || []).length > 1 ? 's' : ''}` : ''}</p>
+                      <div className="flex flex-wrap gap-1.5 mt-2.5">
+                        {p.available_now && <span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">Available now</span>}
+                        {n && <span className="text-xs bg-[#f0f7ed] text-[#5c7d4e] px-2 py-0.5 rounded-full">Next: {dayLabel(n.ymd, ymdInTz(nowMs))} {formatTimeMs(n.ms)}</span>}
+                        {svc.map(s => <span key={s} className="text-xs border border-[#f0ebe3] text-gray-600 px-2 py-0.5 rounded-full">{s}</span>)}
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-sm text-gray-600">{p.city}{p.hourly_rate ? ` · $${p.hourly_rate}/hr` : ''}{(certs[p.id] || []).length ? ` · ${(certs[p.id] || []).length} cert${(certs[p.id] || []).length > 1 ? 's' : ''}` : ''}</p>
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {p.available_now && <span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">Available now</span>}
-                    {n && <span className="text-xs bg-[#f0f7ed] text-[#5c7d4e] px-2 py-0.5 rounded-full">Next: {dayLabel(n.ymd, ymdInTz(nowMs))} {formatTimeMs(n.ms)}</span>}
-                    {svc.map(s => <span key={s} className="text-xs border border-[#f0ebe3] text-gray-600 px-2 py-0.5 rounded-full">{s}</span>)}
-                  </div>
-                </div>
-              </div>
-            </Link>
-          )
-        })}
+                </Link>
+              )
+            })}
+          </div>
+        </section>
       </div>
     </div>
   )

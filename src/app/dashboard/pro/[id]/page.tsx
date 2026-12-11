@@ -5,6 +5,7 @@ import Image from 'next/image'
 import AddToCircleButton from './add-to-circle-button'
 import AvailabilityCalendar from './availability-calendar'
 import { isHidden } from '@/lib/plans'
+import SafetyActions from '@/components/safety-actions'
 import { Busy, HORIZON_DAYS, estimateArrival, getCoords } from '@/lib/scheduling'
 
 export default async function ProProfilePage({ params }: { params: Promise<{ id: string }> }) {
@@ -63,6 +64,8 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
       clientProfile?.plan === 'plus' ||
       (!!clientProfile?.trial_ends_at && new Date(clientProfile.trial_ends_at) > new Date())
   }
+
+  const { data: neighborCount } = user ? await supabase.rpc('pro_neighbor_stats', { p_pro: pro.id }) : { data: 0 }
 
   // Booked times only (no names or notes), so the calendar can hide taken slots.
   const nowMs = Date.now()
@@ -136,6 +139,11 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
         </div>
       )}
 
+      {Number(neighborCount) > 0 && (
+        <p className="mb-4 inline-block text-sm bg-[#f0f7ed] text-[#5c7d4e] px-3 py-1.5 rounded-full font-medium">
+          Recommended by {neighborCount} neighbor{Number(neighborCount) > 1 ? 's' : ''} in your circles
+        </p>
+      )}
       <AvailabilityCalendar
         proId={pro.id}
         availability={availability || []}
@@ -158,6 +166,7 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
           ))}
         </div>
       )}
+      {user && user.id !== pro.id && <SafetyActions userId={pro.id} userName={pro.full_name} />}
     </div>
   )
 }

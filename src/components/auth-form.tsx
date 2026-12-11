@@ -1,0 +1,156 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import { applyProfileFromMetadata } from '@/lib/profile-setup'
+
+const SITE = 'https://matchahome-home.github.io/matchahome'
+const input = 'w-full border border-[#e8e0d5] rounded-xl px-4 py-3 text-base bg-white focus:border-[#5c7d4e] focus:outline-none'
+
+export default function AuthForm({ initialMode }: { initialMode: 'login' | 'signup' }) {
+  const supabase = createClient()
+  const router = useRouter()
+  const [mode, setMode] = useState(initialMode)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [show, setShow] = useState(false)
+  const [fullName, setFullName] = useState('')
+  const [city, setCity] = useState('')
+  const [phone, setPhone] = useState('')
+  const [role, setRole] = useState<'client' | 'pro'>('client')
+  const [referral, setReferral] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [terms, setTerms] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search)
+    if (p.get('ref')) setReferral(p.get('ref')!.toUpperCase())
+    if (p.get('role') === 'pro') setRole('pro')
+  }, [])
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true); setError(''); setNotice('')
+    try {
+      if (mode === 'login') {
+        const { error: err } = await supabase.auth.signInWithPassword({ email, password })
+        if (err) { setError(err.message === 'Invalid login credentials' ? 'That email and password do not match. Try again or reset your password.' : err.message); return }
+        router.push('/dashboard'); router.refresh(); return
+      }
+      if (password.length < 8) { setError('Please use a password with at least 8 characters.'); return }
+      if (!terms) { setError('Please accept the Terms and Privacy Policy to continue.'); return }
+      const { data, error: err } = await supabase.auth.signUp({
+        email, password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`,
+          data: { full_name: fullName.trim(), city: city.trim(), phone: phone.trim(), role, referral_code: referral.trim(), terms_accepted_at: new Date().toISOString() },
+        },
+      })
+      if (err) { setError(err.message); return }
+      if (data.user && data.user.identities?.length === 0) { setError('An account with this email already exists. Please log in.'); setMode('login'); return }
+      if (data.session && data.user) {
+        let avatar: string | null = null
+        if (photo) {
+          const path = `${data.user.id}/avatar.jpg`
+          const { error: up } = await supabase.storage.from('avatars').upload(path, photo, { upsert: true })
+          if (!up) avatar = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
+        }
+        await applyProfileFromMetadata(supabase, data.user, avatar)
+        router.push(role === 'pro' ? '/onboarding' : '/onboarding/client'); return
+      }
+      setNotice('Check your email and tap the confirmation link, then log in. Your details are saved.')
+    } catch { setError('Something went wrong. Please try again.') }
+    finally { setLoading(false) }
+  }
+
+  async function forgot() {
+    if (!email) { setError('Enter your email above first, then tap "Forgot password".'); return }
+    setError('')
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` })
+    if (err) setError(err.message); else setNotice('If that email has an account, a reset link is on its way.')
+  }
+
+  return (
+    <div className="min-h-screen bg-[#fbf8f3] lg:grid lg:grid-cols-2">
+      <aside className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-[#5c7d4e] to-[#3f6b45] text-white p-12">
+        <a href={SITE}><Image src="/logo.png" alt="Matcha Home" width={180} height={46} className="h-11 w-auto brightness-0 invert" priority /></a>
+        <div>
+          <h2 className="text-4xl font-semibold leading-tight max-w-md">Flexible help for the whole house</h2>
+          <ul className="mt-8 space-y-4 text-white/90 max-w-md">
+            <li>✓ Trusted local Pros for childcare, home help, and errands</li>
+            <li>✓ See real openings and book in a few taps</li>
+            <li>✓ Build a Circle of favorites and share them with neighbors</li>
+          </ul>
+        </div>
+        <p className="text-sm text-white/70">Launching in Granite Bay, CA</p>
+      </aside>
+
+      <main className="flex items-center justify-center p-4 sm:p-8">
+        <div className="w-full max-w-md">
+          <a href={SITE} className="lg:hidden block mb-6 text-center"><Image src="/logo.png" alt="Matcha Home" width={160} height={40} className="h-10 w-auto mx-auto" priority /></a>
+          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-[#f0ebe3]">
+            <div role="tablist" className="grid grid-cols-2 bg-[#f4f1ea] rounded-xl p-1 mb-6">
+              {(['login', 'signup'] as const).map(m => (
+                <button key={m} role="tab" aria-selected={mode === m} type="button" onClick={() => { setMode(m); setError(''); setNotice('') }}
+                  className={`py-2.5 rounded-lg text-sm font-medium ${mode === m ? 'bg-white shadow-sm text-[#2c2c2c]' : 'text-gray-500'}`}>
+                  {m === 'login' ? 'Log in' : 'Sign up'}
+                </button>
+              ))}
+            </div>
+            <h1 className="text-2xl font-semibold mb-1">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+            <p className="text-sm text-gray-500 mb-6">{mode === 'login' ? 'Log in to find help or manage your bookings.' : 'It’s free to join. Messaging and booking cost nothing.'}</p>
+
+            <form onSubmit={submit} className="space-y-4">
+              {mode === 'signup' && (
+                <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="I want to">
+                  {([['client', 'Find help'], ['pro', 'Offer help']] as const).map(([v, l]) => (
+                    <button key={v} type="button" role="radio" aria-checked={role === v} onClick={() => setRole(v)}
+                      className={`py-3 rounded-xl text-sm font-medium border ${role === v ? 'bg-[#5c7d4e] text-white border-[#5c7d4e]' : 'border-[#e8e0d5] text-gray-600'}`}>{l}</button>
+                  ))}
+                </div>
+              )}
+              {mode === 'signup' && <input className={input} placeholder="Full name" aria-label="Full name" autoComplete="name" required value={fullName} onChange={e => setFullName(e.target.value)} />}
+              <input className={input} type="email" placeholder="Email" aria-label="Email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
+              <div className="relative">
+                <input className={`${input} pr-16`} type={show ? 'text' : 'password'} placeholder="Password" aria-label="Password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required value={password} onChange={e => setPassword(e.target.value)} />
+                <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 px-2" aria-label={show ? 'Hide password' : 'Show password'}>{show ? 'Hide' : 'Show'}</button>
+              </div>
+              {mode === 'login' && <button type="button" onClick={forgot} className="text-sm text-[#5c7d4e] hover:underline">Forgot password?</button>}
+              {mode === 'signup' && (
+                <>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input className={input} placeholder="City" aria-label="City" required value={city} onChange={e => setCity(e.target.value)} />
+                    <input className={input} type="tel" placeholder="Phone (optional)" aria-label="Phone" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} />
+                  </div>
+                  <details className="text-sm" open={!!referral}>
+                    <summary className="cursor-pointer text-[#5c7d4e]">Have a referral code or a profile photo?</summary>
+                    <div className="mt-3 space-y-3">
+                      <input className={input} placeholder="Referral code" aria-label="Referral code" value={referral} onChange={e => setReferral(e.target.value.toUpperCase())} />
+                      <label className="block text-gray-600">Profile photo (optional)<input type="file" accept="image/*" className="block mt-1 text-sm" onChange={e => setPhoto(e.target.files?.[0] || null)} /></label>
+                    </div>
+                  </details>
+                  <label className="flex items-start gap-2 text-sm text-gray-600">
+                    <input type="checkbox" className="mt-1" checked={terms} onChange={e => setTerms(e.target.checked)} />
+                    <span>I agree to the <a className="text-[#5c7d4e] underline" href={`${SITE}/terms.html`} target="_blank" rel="noreferrer">Terms</a> and <a className="text-[#5c7d4e] underline" href={`${SITE}/privacy.html`} target="_blank" rel="noreferrer">Privacy Policy</a>.</span>
+                  </label>
+                </>
+              )}
+              {error && <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2">{error}</p>}
+              {notice && <p role="status" className="text-sm text-green-800 bg-green-50 rounded-xl px-3 py-2">{notice}</p>}
+              <button type="submit" disabled={loading} className="w-full bg-[#5c7d4e] hover:bg-[#4a6840] text-white py-3 rounded-xl text-base font-medium disabled:opacity-50">
+                {loading ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Create account'}
+              </button>
+            </form>
+          </div>
+          <p className="text-center text-xs text-gray-500 mt-6">Pros are independent contractors. <Link href={SITE} className="underline">Back to Matcha Home</Link></p>
+        </div>
+      </main>
+    </div>
+  )
+}
