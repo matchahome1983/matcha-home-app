@@ -1,10 +1,17 @@
+// src/app/dashboard/bookings/booking-actions.tsx
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
 
-export default function BookingActions({ bookingId, status }: { bookingId: string; status?: string }) {
+export default function BookingActions({
+  bookingId,
+  status,
+}: {
+  bookingId: string
+  status?: string
+}) {
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
   const router = useRouter()
@@ -21,18 +28,20 @@ export default function BookingActions({ bookingId, status }: { bookingId: strin
 
   if (status === 'pending') {
     return (
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={() => updateStatus('confirmed')}
           disabled={loading}
-          className="bg-[#5c7d4e] text-white px-3 py-1.5 rounded-lg text-xs disabled:opacity-50"
+          className="bg-matcha hover:opacity-95 text-matcha-foreground px-4 h-9 rounded-full text-xs font-semibold disabled:opacity-50 transition"
         >
           Confirm
         </button>
         <button
+          type="button"
           onClick={() => updateStatus('cancelled')}
           disabled={loading}
-          className="border border-red-200 text-red-600 px-3 py-1.5 rounded-lg text-xs disabled:opacity-50"
+          className="border border-red-200 text-red-700 hover:bg-red-50 px-3.5 h-9 rounded-full text-xs font-semibold disabled:opacity-50 transition"
         >
           Decline
         </button>
@@ -43,9 +52,10 @@ export default function BookingActions({ bookingId, status }: { bookingId: strin
   if (status === 'confirmed') {
     return (
       <button
+        type="button"
         onClick={() => updateStatus('completed')}
         disabled={loading}
-        className="bg-[#5c7d4e] text-white px-3 py-1.5 rounded-lg text-xs disabled:opacity-50"
+        className="bg-matcha hover:opacity-95 text-matcha-foreground px-4 h-9 rounded-full text-xs font-semibold disabled:opacity-50 transition"
       >
         Mark complete
       </button>

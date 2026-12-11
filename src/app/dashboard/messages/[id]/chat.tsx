@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import MessageForm from './message-form'
 
-export default function Chat({ 
-  initialMessages, 
-  currentUserId, 
-  otherUserId 
-}: { 
+export default function Chat({
+  initialMessages,
+  currentUserId,
+  otherUserId,
+}: {
   initialMessages: any[]
   currentUserId: string
   otherUserId: string
@@ -40,17 +40,20 @@ export default function Chat({
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto bg-white rounded-2xl border border-[#f0ebe3] p-4 space-y-3">
+      <div className="flex-1 overflow-y-auto bg-surface rounded-3xl border border-line p-4 space-y-3">
         {messages.length > 0 ? (
           messages.map((msg: any) => {
             const isMine = msg.sender_id === currentUserId
             return (
-              <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+              <div
+                key={msg.id}
+                className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
+              >
                 <div
                   className={`max-w-xs px-4 py-2.5 rounded-2xl text-sm ${
                     isMine
-                      ? 'bg-[#5c7d4e] text-white'
-                      : 'bg-[#f0f7ed] text-[#2c2c2c]'
+                      ? 'bg-matcha text-matcha-foreground'
+                      : 'bg-surface-subtle text-ink'
                   }`}
                 >
                   {msg.content}
@@ -59,7 +62,9 @@ export default function Chat({
             )
           })
         ) : (
-          <p className="text-center text-gray-400 text-sm py-8">No messages yet. Say hello.</p>
+          <p className="text-center text-muted text-sm py-8">
+            No messages yet. Say hello.
+          </p>
         )}
       </div>
 
