@@ -1,4 +1,5 @@
 export type ThemeMode = "light" | "dark" | "system";
+export type Theme = ThemeMode;
 export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "matcha-theme";
@@ -12,6 +13,33 @@ export function resolveTheme(mode: ThemeMode, systemPrefersDark: boolean): Resol
     return systemPrefersDark ? "dark" : "light";
   }
   return mode;
+}
+
+export function getStoredTheme(): ThemeMode {
+  if (typeof window === "undefined") {
+    return "system";
+  }
+
+  try {
+    const match = document.cookie.match(new RegExp(`(?:^|; )${THEME_STORAGE_KEY}=([^;]*)`));
+    const cookieVal = match ? decodeURIComponent(match[1]) : null;
+    if (isThemeMode(cookieVal)) {
+      return cookieVal;
+    }
+  } catch {
+    // Ignore cookie read errors
+  }
+
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (isThemeMode(stored)) {
+      return stored;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+
+  return "system";
 }
 
 export function applyThemeToDocument(mode: ThemeMode): ResolvedTheme {
@@ -45,6 +73,11 @@ export function persistThemeMode(mode: ThemeMode): void {
   } catch {
     // Ignore cookie errors
   }
+}
+
+export function applyTheme(mode: ThemeMode): ResolvedTheme {
+  persistThemeMode(mode);
+  return applyThemeToDocument(mode);
 }
 
 export const THEME_INIT = `(() => {
