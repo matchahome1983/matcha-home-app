@@ -196,7 +196,7 @@ export default function DashboardPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-8">
+      <div className="flex flex-wrap gap-2 mb-6">
         {quickFilters.map(f => (
           <Link
             key={f.value}
@@ -207,6 +207,18 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {/* Bundles link */}
+      {!isPro && (
+        <div className="mb-8">
+          <Link
+            href="/dashboard/bundles"
+            className="inline-flex items-center gap-2 bg-[#f0f7ed] text-[#5c7d4e] px-5 py-3 rounded-xl font-medium hover:bg-[#e0ead8]"
+          >
+            Create a custom bundle
+          </Link>
+        </div>
+      )}
 
       {!isPro && (
         <>
