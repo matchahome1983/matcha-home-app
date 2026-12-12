@@ -18,6 +18,7 @@ export default function DashboardPage() {
   const [people, setPeople] = useState('1')
   const [location, setLocation] = useState('')
   const [tellUs, setTellUs] = useState('')
+  const [parsing, setParsing] = useState(false)
 
   const router = useRouter()
 
@@ -63,11 +64,36 @@ export default function DashboardPage() {
     { label: 'Household', value: 'Household' },
   ]
 
+  async function handleDescribe() {
+    if (!tellUs.trim()) return
+    setParsing(true)
+    try {
+      const res = await fetch('/api/parse-need', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: tellUs }),
+      })
+      const filters = await res.json()
+
+      const params = new URLSearchParams()
+      if (filters.service) params.set('service', filters.service)
+      if (filters.location) params.set('location', filters.location)
+      if (filters.people) params.set('people', String(filters.people))
+      if (filters.keywords?.length) params.set('q', filters.keywords.join(' '))
+      else params.set('q', tellUs)
+
+      router.push(`/dashboard/search?${params.toString()}`)
+    } catch (e) {
+      router.push(`/dashboard/search?q=${encodeURIComponent(tellUs)}`)
+    } finally {
+      setParsing(false)
+    }
+  }
+
   return (
     <div className="max-w-6xl mx-auto px-4">
-      {/* OpenTable-style search */}
+      {/* Search box with tabs */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-6">
-        {/* Tabs */}
         <div className="flex gap-2 mb-4">
           <button
             onClick={() => setTab('search')}
@@ -121,7 +147,7 @@ export default function DashboardPage() {
               <select
                 value={people}
                 onChange={e => setPeople(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm w-28"
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm w-32"
               >
                 <option value="1">1 person</option>
                 <option value="2">2 people</option>
@@ -153,17 +179,18 @@ export default function DashboardPage() {
               onChange={e => setTellUs(e.target.value)}
               className="flex-1 border border-gray-300 rounded-xl px-4 py-3 text-sm"
             />
-            <Link
-              href={`/dashboard/search?q=${encodeURIComponent(tellUs)}`}
-              className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium text-center hover:bg-[#4a6840] whitespace-nowrap"
+            <button
+              onClick={handleDescribe}
+              disabled={parsing || !tellUs.trim()}
+              className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium hover:bg-[#4a6840] disabled:opacity-50 whitespace-nowrap"
             >
-              Find Pros
-            </Link>
+              {parsing ? 'Finding…' : 'Find Pros'}
+            </button>
           </div>
         )}
       </div>
 
-      {/* Quick filter chips */}
+      {/* Quick filters */}
       <div className="flex flex-wrap gap-2 mb-8">
         {quickFilters.map(f => (
           <Link
