@@ -61,7 +61,10 @@ export default function DashboardPage() {
     { label: 'Available Now', value: 'now' },
     { label: 'Parent Support', value: 'Parent Support' },
     { label: 'Childcare', value: 'Childcare' },
-    { label: 'Household', value: 'Household' },
+    { label: 'Laundry & Dishes', value: 'Laundry & Dishes' },
+    { label: 'Simple Meal Prep', value: 'Simple Meal Prep' },
+    { label: 'Errands', value: 'Errands' },
+    { label: 'Party Help', value: 'Party Help' },
   ]
 
   async function handleDescribe() {
@@ -92,7 +95,6 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4">
-      {/* Search box with tabs */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-6">
         <div className="flex gap-2 mb-4">
           <button
@@ -139,8 +141,12 @@ export default function DashboardPage() {
               <option value="">Any service</option>
               <option value="Childcare">Childcare</option>
               <option value="Parent Support">Parent Support (non-medical)</option>
-              <option value="Household">Household</option>
+              <option value="House Refresh">House Refresh</option>
+              <option value="Laundry & Dishes">Laundry & Dishes</option>
+              <option value="Simple Meal Prep">Simple Meal Prep</option>
               <option value="Errands">Errands</option>
+              <option value="Party Help">Party Help</option>
+              <option value="Tutoring">Tutoring</option>
             </select>
 
             {showPeople && (
@@ -190,7 +196,6 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* Quick filters */}
       <div className="flex flex-wrap gap-2 mb-8">
         {quickFilters.map(f => (
           <Link
