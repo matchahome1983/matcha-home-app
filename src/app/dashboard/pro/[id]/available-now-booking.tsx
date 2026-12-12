@@ -22,25 +22,17 @@ export default function AvailableNowBooking({
 
   useEffect(() => {
     if (!availableNow) return
-
     if (!approxLat || !approxLng) {
       setEta('~25 min')
       return
     }
-
     if (!navigator.geolocation) {
       setEta('~25 min')
       return
     }
-
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const miles = haversine(
-          pos.coords.latitude,
-          pos.coords.longitude,
-          approxLat,
-          approxLng
-        )
+        const miles = haversine(pos.coords.latitude, pos.coords.longitude, approxLat, approxLng)
         const minutes = Math.round(miles * 2.5 + 15)
         setEta(`~${minutes} min`)
       },
@@ -55,9 +47,7 @@ export default function AvailableNowBooking({
     const dLon = ((lon2 - lon1) * Math.PI) / 180
     const a =
       Math.sin(dLat / 2) ** 2 +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) ** 2
+      Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
   }
 
@@ -68,18 +58,14 @@ export default function AvailableNowBooking({
       router.push('/login')
       return
     }
-
     const start = new Date(Date.now() + 20 * 60 * 1000)
-
     const { error } = await supabase.from('bookings').insert({
       client_id: user.id,
       pro_id: proId,
       status: 'pending',
       start_time: start.toISOString(),
       notes: 'Book Now — Available Now',
-      is_instant: true,
     })
-
     setLoading(false)
     if (error) {
       alert(error.message)

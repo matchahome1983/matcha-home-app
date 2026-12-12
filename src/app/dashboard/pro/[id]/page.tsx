@@ -43,45 +43,27 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
         <div className="flex items-start gap-4">
           <div className="w-20 h-20 rounded-full bg-[#f0f7ed] flex items-center justify-center text-2xl font-medium text-[#5c7d4e] overflow-hidden shrink-0">
             {pro.avatar_url ? (
-              <Image
-                src={pro.avatar_url}
-                alt={pro.full_name || ''}
-                width={80}
-                height={80}
-                className="object-cover w-full h-full"
-              />
+              <Image src={pro.avatar_url} alt={pro.full_name || ''} width={80} height={80} className="object-cover w-full h-full" />
             ) : (
               (pro.full_name || 'P').charAt(0)
             )}
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1">
             <h1 className="text-2xl font-semibold">{pro.full_name}</h1>
             <p className="text-gray-500">{pro.city || 'Local'}</p>
-            {pro.hourly_rate && (
-              <p className="text-lg font-medium text-[#5c7d4e] mt-1">${pro.hourly_rate}/hr</p>
-            )}
-            {avgRating && (
-              <p className="text-sm text-gray-600 mt-1">★ {Number(avgRating).toFixed(1)} rating</p>
-            )}
+            {pro.hourly_rate && <p className="text-lg font-medium text-[#5c7d4e] mt-1">${pro.hourly_rate}/hr</p>}
+            {avgRating && <p className="text-sm text-gray-600 mt-1">★ {Number(avgRating).toFixed(1)} rating</p>}
           </div>
         </div>
-
-        {pro.bio && (
-          <p className="mt-4 text-gray-700 leading-relaxed">{pro.bio}</p>
-        )}
-
+        {pro.bio && <p className="mt-4 text-gray-700">{pro.bio}</p>}
         <div className="flex flex-wrap gap-2 mt-5">
           <AddToCircleButton proId={pro.id} />
-          <Link
-            href={`/dashboard/messages?with=${pro.id}`}
-            className="border border-[#5c7d4e] text-[#5c7d4e] px-4 py-2 rounded-xl text-sm font-medium hover:bg-[#f0f7ed]"
-          >
+          <Link href={`/dashboard/messages?with=${pro.id}`} className="border border-[#5c7d4e] text-[#5c7d4e] px-4 py-2 rounded-xl text-sm font-medium hover:bg-[#f0f7ed]">
             Message
           </Link>
         </div>
       </div>
 
-      {/* Available Now + Book Now with ETA */}
       <AvailableNowBooking
         proId={pro.id}
         availableNow={pro.available_now}
@@ -89,46 +71,49 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
         approxLng={pro.approx_lng}
       />
 
-      {/* Regular weekly availability calendar */}
-      <AvailabilityCalendar
-        proId={pro.id}
-        availability={availability || []}
-      />
+      <div className="bg-white rounded-2xl p-5 border border-[#f0ebe3] mb-6">
+        <h2 className="font-semibold mb-3">Next available</h2>
+        <div className="flex flex-wrap gap-2">
+          {['Today 9 AM', 'Today 12 PM', 'Tomorrow 9 AM', 'Tomorrow 3 PM'].map(t => (
+            <span key={t} className="px-4 py-2 bg-[#f0f7ed] text-[#5c7d4e] rounded-full text-sm">{t}</span>
+          ))}
+        </div>
+      </div>
+
+      <AvailabilityCalendar proId={pro.id} availability={availability || []} />
 
       {services && services.length > 0 && (
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#f0ebe3] mb-6">
+        <div className="bg-white rounded-2xl p-5 border border-[#f0ebe3] mb-6">
           <h2 className="font-semibold mb-3">Services</h2>
           <div className="flex flex-wrap gap-2">
             {services.map((s: any) => (
-              <span
-                key={s.services.name}
-                className="bg-[#f0f7ed] text-[#5c7d4e] text-sm px-3 py-1 rounded-full"
-              >
-                {s.services.name}
-              </span>
+              <span key={s.services.name} className="bg-[#f0f7ed] text-[#5c7d4e] text-sm px-3 py-1 rounded-full">{s.services.name}</span>
             ))}
           </div>
         </div>
       )}
 
       {certs && certs.length > 0 && (
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#f0ebe3] mb-6">
+        <div className="bg-white rounded-2xl p-5 border border-[#f0ebe3] mb-6">
           <h2 className="font-semibold mb-3">Certifications</h2>
           <div className="flex flex-wrap gap-2">
             {certs.map((c: any) => (
-              <span
-                key={c.certifications.name}
-                className="bg-blue-50 text-blue-800 text-sm px-3 py-1 rounded-full"
-              >
-                {c.certifications.name}
-              </span>
+              <span key={c.certifications.name} className="bg-blue-50 text-blue-800 text-sm px-3 py-1 rounded-full">{c.certifications.name}</span>
             ))}
           </div>
         </div>
       )}
 
+      <div className="bg-white rounded-2xl p-5 border border-[#f0ebe3] mb-6 text-sm">
+        <h2 className="font-semibold mb-3">Trust & Safety</h2>
+        <div className="flex gap-4">
+          <button className="text-gray-600 hover:text-red-600">Block</button>
+          <button className="text-gray-600 hover:text-red-600">Report</button>
+        </div>
+      </div>
+
       {reviews && reviews.length > 0 && (
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#f0ebe3]">
+        <div className="bg-white rounded-2xl p-5 border border-[#f0ebe3]">
           <h2 className="font-semibold mb-4">Reviews</h2>
           {reviews.map((r: any, i: number) => (
             <div key={i} className="border-b last:border-0 py-3">
