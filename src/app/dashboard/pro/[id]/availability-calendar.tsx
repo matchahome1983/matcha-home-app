@@ -61,12 +61,13 @@ export default function AvailabilityCalendar({
     <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#f0ebe3] mb-6">
       <h2 className="font-semibold mb-4">Availability</h2>
 
+      {/* Weekly overview */}
       <div className="grid grid-cols-7 gap-2 text-center text-xs mb-6">
         {dayOrder.map(day => (
           <div key={day}>
             <div className="font-medium text-gray-500 mb-1">{shortDays[day]}</div>
             {grouped[day].length > 0 ? (
-              <div className="text-green-600">Available</div>
+              <div className="text-green-600 font-medium">Available</div>
             ) : (
               <div className="text-gray-400">Unavailable</div>
             )}
@@ -74,17 +75,19 @@ export default function AvailabilityCalendar({
         ))}
       </div>
 
+      {/* Date picker */}
+      <label className="block text-sm text-gray-600 mb-2">Choose a date</label>
       <input
         type="date"
         value={selectedDate}
         onChange={e => setSelectedDate(e.target.value)}
-        className="border border-[#f0ebe3] rounded-xl px-3 py-2.5 text-sm w-full mb-4"
+        className="border border-[#f0ebe3] rounded-xl px-3 py-2.5 text-sm w-full mb-5"
       />
 
       {selectedDate && (
-        <>
-          <p className="text-xs text-gray-500 mb-2">Quick 3-hour blocks</p>
-          <div className="grid grid-cols-2 gap-2 mb-4">
+        <div>
+          <p className="text-sm font-medium mb-3">Select a time</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
             {blocks.map(time => (
               <button
                 key={time}
@@ -97,7 +100,7 @@ export default function AvailabilityCalendar({
             ))}
           </div>
 
-          <p className="text-xs text-gray-500 mb-2">Or pick a custom time</p>
+          <p className="text-sm text-gray-500 mb-2">Or choose a custom time</p>
           <div className="flex gap-2">
             <input
               type="time"
@@ -108,12 +111,12 @@ export default function AvailabilityCalendar({
             <button
               onClick={() => book(customTime)}
               disabled={loading || !customTime}
-              className="bg-[#5c7d4e] text-white px-4 rounded-xl text-sm font-medium disabled:opacity-50"
+              className="bg-[#5c7d4e] text-white px-5 rounded-xl text-sm font-medium disabled:opacity-50"
             >
               Book
             </button>
           </div>
-        </>
+        </div>
       )}
     </div>
   )
