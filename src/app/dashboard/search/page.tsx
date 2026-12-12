@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 
-export default function SearchPage() {
+function SearchContent() {
   const [pros, setPros] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const searchParams = useSearchParams()
@@ -65,7 +65,7 @@ export default function SearchPage() {
         })
       }
 
-      // Single service filter (from regular search)
+      // Single service filter
       else if (service) {
         const { data: proServices } = await supabase
           .from('pro_services')
@@ -147,5 +147,13 @@ export default function SearchPage() {
         </div>
       )}
     </div>
+  )
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-gray-500">Loading…</div>}>
+      <SearchContent />
+    </Suspense>
   )
 }
