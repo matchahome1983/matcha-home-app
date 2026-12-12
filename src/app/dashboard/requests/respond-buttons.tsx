@@ -24,14 +24,14 @@ export default function RespondButtons({ bookingId }: { bookingId: string }) {
       <button
         onClick={() => respond('accepted')}
         disabled={loading}
-        className="bg-[#7a9e6a] text-white px-4 py-2 rounded-lg text-sm hover:bg-[#5c7d4e] disabled:opacity-50"
+        className="bg-[#7a9e6a] text-matcha-foreground px-4 py-2 rounded-lg text-sm hover:bg-matcha disabled:opacity-50"
       >
         Accept
       </button>
       <button
         onClick={() => respond('declined')}
         disabled={loading}
-        className="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg text-sm hover:bg-gray-300 disabled:opacity-50"
+        className="bg-surface-subtle text-ink px-4 py-2 rounded-lg text-sm hover:bg-gray-300 disabled:opacity-50"
       >
         Decline
       </button>

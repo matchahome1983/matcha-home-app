@@ -35,46 +35,46 @@ export default async function BookingConfirmPage({
 
   return (
     <div className="max-w-lg mx-auto">
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3]">
-        <h1 className="text-2xl font-semibold text-[#2c2c2c] mb-2">Booking requested</h1>
-        <p className="text-gray-600 text-sm mb-6">
+      <div className="bg-surface rounded-2xl p-6 shadow-sm border border-line">
+        <h1 className="text-2xl font-semibold text-ink mb-2">Booking requested</h1>
+        <p className="text-muted text-sm mb-6">
           Your request has been sent to {b.pro?.full_name}.
         </p>
 
-        <div className="space-y-3 text-sm border-t border-[#f0ebe3] pt-4">
+        <div className="space-y-3 text-sm border-t border-line pt-4">
           <div className="flex justify-between">
-            <span className="text-gray-600">Date & time</span>
+            <span className="text-muted">Date & time</span>
             <span>{start.toLocaleString()} – {end.toLocaleTimeString()}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Duration</span>
+            <span className="text-muted">Duration</span>
             <span>{hours} hours</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Rate</span>
+            <span className="text-muted">Rate</span>
             <span>${rate}/hr</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Subtotal</span>
+            <span className="text-muted">Subtotal</span>
             <span>${subtotal.toFixed(2)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Matcha Home fee (12%)</span>
+            <span className="text-muted">Matcha Home fee (12%)</span>
             <span>${fee.toFixed(2)}</span>
           </div>
-          <div className="flex justify-between font-medium text-base border-t border-[#f0ebe3] pt-3">
+          <div className="flex justify-between font-medium text-base border-t border-line pt-3">
             <span>Total</span>
             <span>${total.toFixed(2)}</span>
           </div>
         </div>
 
-        <p className="text-xs text-gray-500 mt-6">
+        <p className="text-xs text-muted mt-6">
           You pay the Pro directly. The 12% service fee is collected by Matcha Home after the booking is completed.
         </p>
 
         <Link
           href="/dashboard/bookings"
-          className="block mt-6 text-center bg-[#5c7d4e] text-white py-2.5 rounded-xl text-sm font-medium"
+          className="block mt-6 text-center bg-matcha text-matcha-foreground py-2.5 rounded-xl text-sm font-medium"
         >
           View my bookings
         </Link>

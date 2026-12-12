@@ -1,75 +1,81 @@
 @import "tailwindcss";
 
+/* ===== Matcha Home design system (v3.2) =====
+   One set of color names for the whole app. Every name used anywhere in the code is defined here. */
 @theme inline {
-  --color-bg: var(--bg);
+  --color-canvas: var(--canvas);
   --color-surface: var(--surface);
-  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-subtle: var(--surface-subtle);
   --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-border: var(--border);
-  --color-brand: var(--brand);
-  --color-brand-strong: var(--brand-strong);
-  --color-brand-soft: var(--brand-soft);
-  --color-on-brand: var(--on-brand);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-matcha: var(--matcha);
+  --color-matcha-strong: var(--matcha-strong);
+  --color-matcha-foreground: var(--matcha-foreground);
+  --color-sage-soft: var(--sage-soft);
+  /* older names, kept so nothing breaks */
+  --color-bg: var(--canvas);
+  --color-surface-elevated: var(--surface-subtle);
+  --color-ink-muted: var(--muted);
+  --color-border: var(--line);
+  --color-brand: var(--matcha);
+  --color-brand-strong: var(--matcha-strong);
+  --color-brand-soft: var(--sage-soft);
+  --color-on-brand: var(--matcha-foreground);
 
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif; /* headings stay clean sans */
 }
 
 :root {
-  --bg: #fafaf7;
+  --canvas: #fafaf8;
   --surface: #ffffff;
-  --surface-elevated: #f3f5ef;
-  --ink: #172118;
-  --ink-muted: #526154;
-  --border: #dfe6dc;
-  --brand: #4f772d;
-  --brand-strong: #31572c;
-  --brand-soft: #ecf3e6;
-  --on-brand: #ffffff;
+  --surface-subtle: #f3f5f0;
+  --ink: #16211a;
+  --muted: #5b6a5f;
+  --line: #e3e8e0;
+  --matcha: #2f6b45;
+  --matcha-strong: #245538;
+  --matcha-foreground: #ffffff;
+  --sage-soft: #e8f1e6;
   color-scheme: light;
 }
 
 html[data-theme="dark"] {
-  --bg: #0f1510;
-  --surface: #161f18;
-  --surface-elevated: #1e2a20;
-  --ink: #edf2ec;
-  --ink-muted: #9eb0a1;
-  --border: #28362b;
-  --brand: #74a548;
-  --brand-strong: #8ec060;
-  --brand-soft: #1d2c1f;
-  --on-brand: #0c130d;
+  --canvas: #0e130f;
+  --surface: #161e18;
+  --surface-subtle: #1d2820;
+  --ink: #ecf2ed;
+  --muted: #9bab9f;
+  --line: #2a372d;
+  --matcha: #6fb381;
+  --matcha-strong: #86c796;
+  --matcha-foreground: #0b140d;
+  --sage-soft: #1c2b20;
   color-scheme: dark;
 }
 
 @layer base {
-  html,
-  body {
-    background-color: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    overflow-x: clip;
-  }
-
-  h1,
-  h2,
-  .font-display {
-    font-family: var(--font-serif);
-  }
+  html, body { background-color: var(--canvas); color: var(--ink); font-family: var(--font-sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { letter-spacing: -0.015em; }
+  :focus-visible { outline: 3px solid var(--matcha); outline-offset: 2px; }
+  button:not(:disabled), [role="button"], summary { cursor: pointer; }
+  input, select, textarea { font: inherit; color: inherit; }
 }
 
-/* Horizontal filter pills / tabs on mobile */
-.filter-scroll {
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-}
+/* Soft status colors that still read well in dark mode */
+html[data-theme="dark"] .bg-green-100, html[data-theme="dark"] .bg-green-50 { background-color: #1b2e20; }
+html[data-theme="dark"] .text-green-800, html[data-theme="dark"] .text-green-700 { color: #9fd4ab; }
+html[data-theme="dark"] .bg-red-50 { background-color: #33201f; }
+html[data-theme="dark"] .text-red-800, html[data-theme="dark"] .text-red-700 { color: #f0a8a3; }
+html[data-theme="dark"] .bg-amber-50, html[data-theme="dark"] .bg-yellow-50 { background-color: #33291a; }
+html[data-theme="dark"] .text-amber-800 { color: #e6c27a; }
 
-.filter-scroll::-webkit-scrollbar {
-  display: none;
-}
+.scroll-row { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.scroll-row::-webkit-scrollbar { display: none; }
+.scroll-row > * { scroll-snap-align: start; }
+.filter-scroll { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+.filter-scroll::-webkit-scrollbar { display: none; }
+.skeleton { background: linear-gradient(90deg, var(--surface-subtle) 25%, var(--line) 50%, var(--surface-subtle) 75%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 1rem; }
+@keyframes sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }

@@ -27,10 +27,10 @@ export default function PhotoUpload({ currentUrl, userId }: { currentUrl?: strin
 
   return (
     <div className="flex items-center gap-4">
-      <div className="w-20 h-20 rounded-full bg-[#f0f7ed] overflow-hidden flex items-center justify-center">
-        {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <span className="text-2xl text-[#5c7d4e]">+</span>}
+      <div className="w-20 h-20 rounded-full bg-sage-soft overflow-hidden flex items-center justify-center">
+        {url ? <img src={url} alt="" className="w-full h-full object-cover" /> : <span className="text-2xl text-matcha">+</span>}
       </div>
-      <label className="bg-white border border-[#f0ebe3] px-4 py-2 rounded-xl text-sm cursor-pointer hover:bg-gray-50">
+      <label className="bg-surface border border-line px-4 py-2 rounded-xl text-sm cursor-pointer hover:bg-surface-subtle">
         {uploading ? 'Uploading...' : 'Upload photo'}
         <input type="file" accept="image/*" onChange={upload} className="hidden" />
       </label>

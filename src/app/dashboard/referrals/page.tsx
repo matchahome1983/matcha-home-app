@@ -45,12 +45,12 @@ export default function ReferralsPage() {
 
   return (
     <div className="max-w-xl">
-      <h1 className="text-3xl font-semibold text-[#5c7d4e] mb-2">Referrals</h1>
-      <p className="text-gray-600 mb-6">
+      <h1 className="text-3xl font-semibold text-matcha mb-2">Referrals</h1>
+      <p className="text-muted mb-6">
         Invite friends or Pros. When they join and become active, you both benefit.
       </p>
 
-      <form onSubmit={handleRefer} className="bg-white rounded-xl p-6 shadow-sm mb-8">
+      <form onSubmit={handleRefer} className="bg-surface rounded-xl p-6 shadow-sm mb-8">
         <label className="text-sm font-medium">Email to refer</label>
         <div className="flex gap-2 mt-2">
           <input
@@ -63,24 +63,24 @@ export default function ReferralsPage() {
           />
           <button
             type="submit"
-            className="bg-[#7a9e6a] text-white px-5 py-2 rounded-lg text-sm hover:bg-[#5c7d4e]"
+            className="bg-[#7a9e6a] text-matcha-foreground px-5 py-2 rounded-lg text-sm hover:bg-matcha"
           >
             Refer
           </button>
         </div>
-        {message && <p className="text-sm mt-3 text-gray-700">{message}</p>}
+        {message && <p className="text-sm mt-3 text-ink">{message}</p>}
       </form>
 
       <div>
         <h2 className="font-semibold mb-3">Your Referrals</h2>
         {referrals.length === 0 ? (
-          <p className="text-sm text-gray-500">No referrals yet.</p>
+          <p className="text-sm text-muted">No referrals yet.</p>
         ) : (
           <div className="space-y-2">
             {referrals.map(r => (
-              <div key={r.id} className="bg-white rounded-lg p-4 shadow-sm border border-[#e8e0d5] text-sm">
+              <div key={r.id} className="bg-surface rounded-lg p-4 shadow-sm border border-line text-sm">
                 {r.referred_email}
-                <span className="text-gray-400 ml-2">· {new Date(r.created_at).toLocaleDateString()}</span>
+                <span className="text-muted ml-2">· {new Date(r.created_at).toLocaleDateString()}</span>
               </div>
             ))}
           </div>

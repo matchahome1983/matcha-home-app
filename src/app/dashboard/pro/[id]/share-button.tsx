@@ -26,7 +26,7 @@ export default function ShareButton() {
   return (
     <button
       onClick={handleShare}
-      className="text-sm border border-[#f0ebe3] text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50 font-medium"
+      className="text-sm border border-line text-ink px-4 py-2.5 rounded-xl hover:bg-surface-subtle font-medium"
     >
       {copied ? 'Copied!' : 'Share this Pro'}
     </button>

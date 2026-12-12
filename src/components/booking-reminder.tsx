@@ -35,12 +35,12 @@ export default function BookingReminder() {
   if (!upcoming) return null
 
   return (
-    <div className="bg-[#f0f7ed] border border-[#5c7d4e] rounded-xl p-4 mb-6">
+    <div className="bg-sage-soft border border-matcha rounded-xl p-4 mb-6">
       <p className="font-medium">Upcoming booking</p>
       <p className="text-sm">
         With {upcoming.profiles?.full_name} on {new Date(upcoming.start_time).toLocaleString()}
       </p>
-      <Link href="/dashboard/bookings" className="text-sm text-[#5c7d4e] font-medium">
+      <Link href="/dashboard/bookings" className="text-sm text-matcha font-medium">
         View booking
       </Link>
     </div>

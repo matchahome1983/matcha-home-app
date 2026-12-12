@@ -29,14 +29,14 @@ export default function CircleFeed() {
   return (
     <div className="max-w-xl mx-auto">
       <h1 className="text-2xl font-semibold mb-6">Pros near you booked recently</h1>
-      {recent.length === 0 && <p className="text-gray-500">No recent activity yet.</p>}
+      {recent.length === 0 && <p className="text-muted">No recent activity yet.</p>}
       {recent.map((b, i) => (
         <div key={i} className="border-b py-4 flex justify-between items-center">
           <div>
             <p className="font-medium">{b.profiles?.full_name}</p>
-            <p className="text-sm text-gray-500">{b.profiles?.city} · completed a job</p>
+            <p className="text-sm text-muted">{b.profiles?.city} · completed a job</p>
           </div>
-          <Link href={`/dashboard/pro/${b.profiles?.id}`} className="text-sm text-[#5c7d4e]">
+          <Link href={`/dashboard/pro/${b.profiles?.id}`} className="text-sm text-matcha">
             View
           </Link>
         </div>

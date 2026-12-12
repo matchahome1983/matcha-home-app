@@ -22,15 +22,15 @@ export default function ResetPasswordPage() {
     if (error) setMsg('That link may have expired. Go back to Log in and tap "Forgot password" again.')
     else router.push('/dashboard')
   }
-  const input = 'w-full border border-[#e8e0d5] rounded-xl px-4 py-3 text-base'
+  const input = 'w-full border border-line rounded-xl px-4 py-3 text-base'
   return (
-    <div className="min-h-screen bg-[#fbf8f3] flex items-center justify-center p-4">
-      <form onSubmit={save} className="bg-white rounded-3xl p-8 shadow-sm border border-[#f0ebe3] w-full max-w-md space-y-4">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <form onSubmit={save} className="bg-surface rounded-3xl p-8 shadow-sm border border-line w-full max-w-md space-y-4">
         <h1 className="text-2xl font-semibold">Choose a new password</h1>
         <input className={input} type="password" placeholder="New password" aria-label="New password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} />
         <input className={input} type="password" placeholder="Confirm new password" aria-label="Confirm new password" autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} />
         {msg && <p role="alert" className="text-sm text-red-700">{msg}</p>}
-        <button disabled={busy} className="w-full bg-[#5c7d4e] text-white py-3 rounded-xl font-medium disabled:opacity-50">{busy ? 'Saving...' : 'Save password'}</button>
+        <button disabled={busy} className="w-full bg-matcha text-matcha-foreground py-3 rounded-xl font-medium disabled:opacity-50">{busy ? 'Saving...' : 'Save password'}</button>
       </form>
     </div>
   )

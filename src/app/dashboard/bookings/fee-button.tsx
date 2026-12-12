@@ -20,7 +20,7 @@ export default function FeeButton({ bookingId, collected }: { bookingId: string;
     <button
       onClick={toggle}
       disabled={loading}
-      className="text-xs border border-[#f0ebe3] text-gray-700 px-3 py-1 rounded-xl mt-1 hover:bg-gray-50 disabled:opacity-50"
+      className="text-xs border border-line text-ink px-3 py-1 rounded-xl mt-1 hover:bg-surface-subtle disabled:opacity-50"
     >
       {collected ? 'Mark unpaid' : 'Mark fee collected'}
     </button>

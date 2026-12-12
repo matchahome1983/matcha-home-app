@@ -22,19 +22,19 @@ export default async function ApplicationsPage() {
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-2xl font-semibold text-[#2c2c2c] mb-6">Applications</h1>
+      <h1 className="text-2xl font-semibold text-ink mb-6">Applications</h1>
 
       {applications && applications.length > 0 ? (
         <div className="space-y-3">
           {applications.map((app: any) => (
-            <div key={app.id} className="bg-white rounded-xl p-5 shadow-sm border border-[#f0ebe3]">
-              <p className="font-medium text-[#2c2c2c]">{app.pro?.full_name}</p>
-              <p className="text-sm text-gray-500 mt-1">{app.job?.title}</p>
-              <p className="text-sm text-gray-600 mt-1">{app.pro?.city} · ${app.pro?.hourly_rate}/hr</p>
-              {app.message && <p className="text-sm text-gray-600 mt-2">{app.message}</p>}
+            <div key={app.id} className="bg-surface rounded-xl p-5 shadow-sm border border-line">
+              <p className="font-medium text-ink">{app.pro?.full_name}</p>
+              <p className="text-sm text-muted mt-1">{app.job?.title}</p>
+              <p className="text-sm text-muted mt-1">{app.pro?.city} · ${app.pro?.hourly_rate}/hr</p>
+              {app.message && <p className="text-sm text-muted mt-2">{app.message}</p>}
               <Link
                 href={`/dashboard/messages/${app.pro_id}`}
-                className="inline-block mt-3 text-sm bg-[#5c7d4e] text-white px-4 py-2 rounded-xl font-medium"
+                className="inline-block mt-3 text-sm bg-matcha text-matcha-foreground px-4 py-2 rounded-xl font-medium"
               >
                 Message Pro
               </Link>
@@ -42,7 +42,7 @@ export default async function ApplicationsPage() {
           ))}
         </div>
       ) : (
-        <p className="text-gray-500">No applications yet.</p>
+        <p className="text-muted">No applications yet.</p>
       )}
     </div>
   )

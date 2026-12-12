@@ -33,7 +33,7 @@ export default function ReviewPage() {
   }
 
   return (
-    <div className="max-w-md mx-auto bg-white p-6 rounded-2xl border">
+    <div className="max-w-md mx-auto bg-surface p-6 rounded-2xl border">
       <h1 className="text-xl font-semibold mb-4">Leave a review</h1>
       <div className="flex gap-2 mb-4">
         {[1, 2, 3, 4, 5].map(n => (
@@ -47,7 +47,7 @@ export default function ReviewPage() {
         className="w-full border rounded-xl p-3 mb-4"
         rows={4}
       />
-      <button onClick={submit} disabled={loading} className="w-full bg-[#5c7d4e] text-white py-3 rounded-xl">
+      <button onClick={submit} disabled={loading} className="w-full bg-matcha text-matcha-foreground py-3 rounded-xl">
         {loading ? 'Submitting…' : 'Submit review'}
       </button>
     </div>

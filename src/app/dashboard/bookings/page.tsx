@@ -50,22 +50,22 @@ export default function BookingsPage() {
   return (
     <div className="max-w-3xl mx-auto">
       <h1 className="text-2xl font-semibold mb-6">My Bookings</h1>
-      {bookings.length === 0 && <p className="text-gray-500">No bookings yet.</p>}
+      {bookings.length === 0 && <p className="text-muted">No bookings yet.</p>}
 
       {bookings.map((b) => (
-        <div key={b.id} className="bg-white border rounded-2xl p-5 mb-4">
+        <div key={b.id} className="bg-surface border rounded-2xl p-5 mb-4">
           <div className="flex justify-between">
             <div>
               <p className="font-medium">{b.pro_name || 'Pro'}</p>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted">
                 {b.start_time ? new Date(b.start_time).toLocaleString() : 'Time TBD'}
               </p>
             </div>
-            <span className="text-xs px-2 py-1 rounded-full bg-gray-100">{b.status}</span>
+            <span className="text-xs px-2 py-1 rounded-full bg-surface-subtle">{b.status}</span>
           </div>
           <div className="flex gap-4 mt-3">
-            <Link href={`/dashboard/messages?with=${b.pro_id}`} className="text-sm text-[#5c7d4e]">Message</Link>
-            <Link href={`/dashboard/bookings/${b.id}`} className="text-sm text-[#5c7d4e]">Details and safety</Link>
+            <Link href={`/dashboard/messages?with=${b.pro_id}`} className="text-sm text-matcha">Message</Link>
+            <Link href={`/dashboard/bookings/${b.id}`} className="text-sm text-matcha">Details and safety</Link>
           </div>
         </div>
       ))}

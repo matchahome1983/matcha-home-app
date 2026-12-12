@@ -20,16 +20,16 @@ export default function ChecklistPage() {
   }
 
   return (
-    <div className="max-w-md mx-auto bg-white p-6 rounded-2xl border">
+    <div className="max-w-md mx-auto bg-surface p-6 rounded-2xl border">
       <h1 className="text-xl font-semibold mb-4">Job checklist</h1>
-      <p className="text-sm text-gray-500 mb-4">Booking {id}</p>
+      <p className="text-sm text-muted mb-4">Booking {id}</p>
       {items.map(item => (
         <label key={item} className="flex items-center gap-3 py-3 border-b cursor-pointer">
           <input type="checkbox" checked={checked.includes(item)} onChange={() => toggle(item)} />
           <span>{item}</span>
         </label>
       ))}
-      <p className="text-sm text-gray-500 mt-4">{checked.length} / {items.length} completed</p>
+      <p className="text-sm text-muted mt-4">{checked.length} / {items.length} completed</p>
     </div>
   )
 }

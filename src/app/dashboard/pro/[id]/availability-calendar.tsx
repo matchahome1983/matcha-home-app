@@ -42,6 +42,7 @@ interface Props {
   availableNow?: boolean
   eta: Eta | null
   isPlus?: boolean
+  initialSlot?: number
 }
 
 export default function AvailabilityCalendar({
@@ -52,7 +53,7 @@ export default function AvailabilityCalendar({
   serverNow,
   availableNow,
   eta,
-  isPlus = false,
+  isPlus = false, initialSlot,
 }: Props) {
   const todayYmd = ymdInTz(serverNow)
   const [durationMin, setDurationMin] = useState(120)
@@ -145,6 +146,14 @@ export default function AvailabilityCalendar({
     setMonthKey(ymd.slice(0, 7))
     setSelection({ mode: 'scheduled', startMs: ms })
   }
+
+  // Arriving from a result card with a chosen time: open that time's booking form right away.
+  useEffect(() => {
+    if (!initialSlot) return
+    const ymd = ymdInTz(initialSlot)
+    if (slotsByDay[ymd]?.includes(initialSlot)) pickSlot(ymd, initialSlot)
+  }, [initialSlot])
+
 
   const selectedSlots = selectedYmd ? slotsByDay[selectedYmd] || [] : []
   const groups = [

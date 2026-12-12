@@ -44,28 +44,28 @@ export default function ProOnboarding() {
     <div>
       <div className="flex gap-1 mb-8">
         {[1,2,3].map(i => (
-          <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-[#5c7d4e]' : 'bg-[#e8e0d5]'}`} />
+          <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-matcha' : 'bg-[#e8e0d5]'}`} />
         ))}
       </div>
 
       {step === 1 && (
         <>
-          <h1 className="text-2xl font-semibold text-[#2c2c2c] mb-2">What can you help with?</h1>
-          <p className="text-gray-500 mb-6">Select all that apply. You can change this later.</p>
+          <h1 className="text-2xl font-semibold text-ink mb-2">What can you help with?</h1>
+          <p className="text-muted mb-6">Select all that apply. You can change this later.</p>
           <div className="flex flex-wrap gap-2 mb-8">
             {SERVICES.map(s => (
               <button
                 key={s}
                 onClick={() => toggle(services, setServices, s)}
                 className={`px-4 py-2.5 rounded-full text-sm border min-h-[44px] ${
-                  services.includes(s) ? 'bg-[#5c7d4e] text-white border-[#5c7d4e]' : 'border-[#f0ebe3] text-gray-700'
+                  services.includes(s) ? 'bg-matcha text-white border-matcha' : 'border-line text-ink'
                 }`}
               >
                 {s}
               </button>
             ))}
           </div>
-          <button onClick={() => setStep(2)} className="w-full bg-[#5c7d4e] text-white py-3 rounded-xl font-medium">
+          <button onClick={() => setStep(2)} className="w-full bg-matcha text-matcha-foreground py-3 rounded-xl font-medium">
             Continue
           </button>
         </>
@@ -73,15 +73,15 @@ export default function ProOnboarding() {
 
       {step === 2 && (
         <>
-          <h1 className="text-2xl font-semibold text-[#2c2c2c] mb-2">Any certifications?</h1>
-          <p className="text-gray-500 mb-6">Optional — adds trust badges to your profile.</p>
+          <h1 className="text-2xl font-semibold text-ink mb-2">Any certifications?</h1>
+          <p className="text-muted mb-6">Optional — adds trust badges to your profile.</p>
           <div className="flex flex-wrap gap-2 mb-8">
             {CERTS.map(c => (
               <button
                 key={c}
                 onClick={() => toggle(certs, setCerts, c)}
                 className={`px-4 py-2.5 rounded-full text-sm border min-h-[44px] ${
-                  certs.includes(c) ? 'bg-[#5c7d4e] text-white border-[#5c7d4e]' : 'border-[#f0ebe3] text-gray-700'
+                  certs.includes(c) ? 'bg-matcha text-white border-matcha' : 'border-line text-ink'
                 }`}
               >
                 {c}
@@ -89,17 +89,17 @@ export default function ProOnboarding() {
             ))}
           </div>
           <div className="flex gap-3">
-            <button onClick={() => setStep(1)} className="flex-1 border border-[#f0ebe3] py-3 rounded-xl">Back</button>
-            <button onClick={() => setStep(3)} className="flex-1 bg-[#5c7d4e] text-white py-3 rounded-xl font-medium">Continue</button>
+            <button onClick={() => setStep(1)} className="flex-1 border border-line py-3 rounded-xl">Back</button>
+            <button onClick={() => setStep(3)} className="flex-1 bg-matcha text-matcha-foreground py-3 rounded-xl font-medium">Continue</button>
           </div>
         </>
       )}
 
       {step === 3 && (
         <>
-          <h1 className="text-2xl font-semibold text-[#2c2c2c] mb-2">Available now?</h1>
-          <p className="text-gray-500 mb-6">Clients can Instant Book you when this is on.</p>
-          <label className="flex items-center gap-3 p-4 bg-white rounded-2xl border border-[#f0ebe3] mb-8">
+          <h1 className="text-2xl font-semibold text-ink mb-2">Available now?</h1>
+          <p className="text-muted mb-6">Clients can Instant Book you when this is on.</p>
+          <label className="flex items-center gap-3 p-4 bg-surface rounded-2xl border border-line mb-8">
             <input
               type="checkbox"
               checked={availableNow}
@@ -109,8 +109,8 @@ export default function ProOnboarding() {
             <span className="font-medium">I’m available right now</span>
           </label>
           <div className="flex gap-3">
-            <button onClick={() => setStep(2)} className="flex-1 border border-[#f0ebe3] py-3 rounded-xl">Back</button>
-            <button onClick={finish} disabled={loading} className="flex-1 bg-[#5c7d4e] text-white py-3 rounded-xl font-medium disabled:opacity-50">
+            <button onClick={() => setStep(2)} className="flex-1 border border-line py-3 rounded-xl">Back</button>
+            <button onClick={finish} disabled={loading} className="flex-1 bg-matcha text-matcha-foreground py-3 rounded-xl font-medium disabled:opacity-50">
               {loading ? 'Saving...' : 'Finish'}
             </button>
           </div>

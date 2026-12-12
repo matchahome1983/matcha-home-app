@@ -66,15 +66,15 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#fbf8f3] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl p-8 shadow-sm border border-[#f0ebe3] w-full max-w-lg">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="bg-surface rounded-2xl p-8 shadow-sm border border-line w-full max-w-lg">
         <div className="mb-6">
           <div className="flex gap-2 mb-4">
             {[1, 2, 3].map(s => (
-              <div key={s} className={`h-1 flex-1 rounded-full ${s <= step ? 'bg-[#5c7d4e]' : 'bg-gray-200'}`} />
+              <div key={s} className={`h-1 flex-1 rounded-full ${s <= step ? 'bg-matcha' : 'bg-surface-subtle'}`} />
             ))}
           </div>
-          <h1 className="text-xl font-semibold text-[#2c2c2c]">
+          <h1 className="text-xl font-semibold text-ink">
             {step === 1 && 'What can you help with?'}
             {step === 2 && 'Any certifications?'}
             {step === 3 && 'When are you available?'}
@@ -84,7 +84,7 @@ export default function OnboardingPage() {
         {step === 1 && (
           <div className="space-y-2">
             {services.map(s => (
-              <label key={s.id} className="flex items-center gap-3 p-3 border border-[#f0ebe3] rounded-xl cursor-pointer">
+              <label key={s.id} className="flex items-center gap-3 p-3 border border-line rounded-xl cursor-pointer">
                 <input
                   type="checkbox"
                   checked={selectedServices.includes(s.id)}
@@ -96,7 +96,7 @@ export default function OnboardingPage() {
                 <span className="text-sm">{s.name}</span>
               </label>
             ))}
-            <button onClick={() => setStep(2)} className="w-full bg-[#5c7d4e] text-white py-3 rounded-xl mt-4 text-sm font-medium">
+            <button onClick={() => setStep(2)} className="w-full bg-matcha text-matcha-foreground py-3 rounded-xl mt-4 text-sm font-medium">
               Continue
             </button>
           </div>
@@ -105,7 +105,7 @@ export default function OnboardingPage() {
         {step === 2 && (
           <div className="space-y-2">
             {certs.length > 0 ? certs.map(c => (
-              <label key={c.id} className="flex items-center gap-3 p-3 border border-[#f0ebe3] rounded-xl cursor-pointer">
+              <label key={c.id} className="flex items-center gap-3 p-3 border border-line rounded-xl cursor-pointer">
                 <input
                   type="checkbox"
                   checked={selectedCerts.includes(c.id)}
@@ -117,18 +117,18 @@ export default function OnboardingPage() {
                 <span className="text-sm">{c.name}</span>
               </label>
             )) : (
-              <p className="text-sm text-gray-500">No certifications listed yet. You can add them later.</p>
+              <p className="text-sm text-muted">No certifications listed yet. You can add them later.</p>
             )}
             <div className="flex gap-3 mt-4">
-              <button onClick={() => setStep(1)} className="flex-1 border border-[#f0ebe3] py-3 rounded-xl text-sm">Back</button>
-              <button onClick={() => setStep(3)} className="flex-1 bg-[#5c7d4e] text-white py-3 rounded-xl text-sm font-medium">Continue</button>
+              <button onClick={() => setStep(1)} className="flex-1 border border-line py-3 rounded-xl text-sm">Back</button>
+              <button onClick={() => setStep(3)} className="flex-1 bg-matcha text-matcha-foreground py-3 rounded-xl text-sm font-medium">Continue</button>
             </div>
           </div>
         )}
 
         {step === 3 && (
           <div className="space-y-6">
-            <label className="flex items-center gap-3 p-3 border border-[#f0ebe3] rounded-xl cursor-pointer">
+            <label className="flex items-center gap-3 p-3 border border-line rounded-xl cursor-pointer">
               <input
                 type="checkbox"
                 checked={availableNow}
@@ -138,14 +138,14 @@ export default function OnboardingPage() {
             </label>
 
             <div>
-              <p className="text-sm font-medium text-[#2c2c2c] mb-2">Time of day</p>
+              <p className="text-sm font-medium text-ink mb-2">Time of day</p>
               <div className="flex flex-wrap gap-2">
                 {timeOptions.map(t => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => toggleTime(t)}
-                    className={`px-4 py-2 rounded-full text-sm ${times.includes(t) ? 'bg-[#5c7d4e] text-white' : 'border border-[#f0ebe3]'}`}
+                    className={`px-4 py-2 rounded-full text-sm ${times.includes(t) ? 'bg-matcha text-matcha-foreground' : 'border border-line'}`}
                   >
                     {t}
                   </button>
@@ -153,14 +153,14 @@ export default function OnboardingPage() {
               </div>
             </div>
             <div>
-              <p className="text-sm font-medium text-[#2c2c2c] mb-2">Days</p>
+              <p className="text-sm font-medium text-ink mb-2">Days</p>
               <div className="flex flex-wrap gap-2">
                 {dayOptions.map(d => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => toggleDay(d)}
-                    className={`px-4 py-2 rounded-full text-sm ${days.includes(d) ? 'bg-[#5c7d4e] text-white' : 'border border-[#f0ebe3]'}`}
+                    className={`px-4 py-2 rounded-full text-sm ${days.includes(d) ? 'bg-matcha text-matcha-foreground' : 'border border-line'}`}
                   >
                     {d}
                   </button>
@@ -168,8 +168,8 @@ export default function OnboardingPage() {
               </div>
             </div>
             <div className="flex gap-3 mt-4">
-              <button onClick={() => setStep(2)} className="flex-1 border border-[#f0ebe3] py-3 rounded-xl text-sm">Back</button>
-              <button onClick={handleFinish} disabled={loading} className="flex-1 bg-[#5c7d4e] text-white py-3 rounded-xl text-sm font-medium disabled:opacity-50">
+              <button onClick={() => setStep(2)} className="flex-1 border border-line py-3 rounded-xl text-sm">Back</button>
+              <button onClick={handleFinish} disabled={loading} className="flex-1 bg-matcha text-matcha-foreground py-3 rounded-xl text-sm font-medium disabled:opacity-50">
                 {loading ? 'Saving...' : 'Finish'}
               </button>
             </div>

@@ -18,10 +18,13 @@ import { Busy, HORIZON_DAYS, estimateArrival, getCoords } from '@/lib/scheduling
 
 export default async function ProProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ slot?: string }>
 }) {
   const { id } = await params
+  const { slot } = await searchParams
   const supabase = await createClient()
 
   const {
@@ -239,6 +242,7 @@ export default async function ProProfilePage({
 
       {/* Availability & Booking Calendar */}
       <AvailabilityCalendar
+        initialSlot={slot ? Number(slot) : undefined}
         proId={pro.id}
         availability={availability || []}
         busy={busy}

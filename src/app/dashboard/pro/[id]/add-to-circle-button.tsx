@@ -61,8 +61,8 @@ export default function AddToCircleButton({ proId }: { proId: string }) {
       onClick={toggle}
       className={`px-4 py-2 rounded-xl text-sm font-medium border ${
         added
-          ? 'bg-[#f0f7ed] border-[#5c7d4e] text-[#5c7d4e]'
-          : 'border-[#5c7d4e] text-[#5c7d4e]'
+          ? 'bg-sage-soft border-matcha text-matcha'
+          : 'border-matcha text-matcha'
       }`}
     >
       {added ? 'In Circle' : 'Add to Circle'}

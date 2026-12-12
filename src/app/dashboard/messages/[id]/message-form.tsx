@@ -42,12 +42,12 @@ export default function MessageForm({
         value={content}
         onChange={e => setContent(e.target.value)}
         placeholder="Type a message..."
-        className="flex-1 border border-[#f0ebe3] rounded-xl px-4 py-2.5 text-sm"
+        className="flex-1 border border-line rounded-xl px-4 py-2.5 text-sm"
       />
       <button
         type="submit"
         disabled={loading || !content.trim()}
-        className="bg-[#5c7d4e] text-white px-5 py-2.5 rounded-xl text-sm font-medium disabled:opacity-50"
+        className="bg-matcha text-matcha-foreground px-5 py-2.5 rounded-xl text-sm font-medium disabled:opacity-50"
       >
         Send
       </button>

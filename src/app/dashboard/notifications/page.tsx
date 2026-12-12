@@ -36,24 +36,24 @@ export default async function NotificationsPage() {
       <MarkRead userId={user.id} />
 
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-[#2c2c2c]">Notifications</h1>
-        <p className="text-gray-500 mt-1">Updates on your bookings and requests</p>
+        <h1 className="text-2xl font-semibold text-ink">Notifications</h1>
+        <p className="text-muted mt-1">Updates on your bookings and requests</p>
       </div>
 
       {pendingBookings && pendingBookings.length > 0 && (
         <div className="mb-8">
-          <h2 className="font-medium text-[#2c2c2c] mb-3">Needs your attention</h2>
+          <h2 className="font-medium text-ink mb-3">Needs your attention</h2>
           <div className="space-y-3">
             {pendingBookings.map((booking: any) => (
               <Link
                 key={booking.id}
                 href="/dashboard/bookings"
-                className="block bg-white rounded-2xl p-5 shadow-sm border border-[#f0ebe3] hover:shadow-md transition-shadow"
+                className="block bg-surface rounded-2xl p-5 shadow-sm border border-line hover:shadow-md transition-shadow"
               >
-                <p className="font-medium text-[#2c2c2c]">
+                <p className="font-medium text-ink">
                   {isPro ? 'New booking request' : 'Booking pending'}
                 </p>
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-muted mt-1">
                   {new Date(booking.start_time).toLocaleDateString(undefined, {
                     month: 'short',
                     day: 'numeric',
@@ -69,17 +69,17 @@ export default async function NotificationsPage() {
 
       {notifications && notifications.length > 0 ? (
         <div>
-          <h2 className="font-medium text-[#2c2c2c] mb-3">Recent updates</h2>
+          <h2 className="font-medium text-ink mb-3">Recent updates</h2>
           <div className="space-y-2">
             {notifications.map((n: any) => (
               <Link
                 key={n.id}
                 href={n.link || '/dashboard'}
-                className={`block bg-white rounded-xl p-4 shadow-sm border border-[#f0ebe3] ${!n.read_at ? 'border-l-4 border-l-[#5c7d4e]' : ''}`}
+                className={`block bg-surface rounded-xl p-4 shadow-sm border border-line ${!n.read_at ? 'border-l-4 border-l-matcha' : ''}`}
               >
-                <p className="font-medium text-[#2c2c2c]">{n.title}</p>
-                {n.body && <p className="text-sm text-gray-600 mt-1">{n.body}</p>}
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="font-medium text-ink">{n.title}</p>
+                {n.body && <p className="text-sm text-muted mt-1">{n.body}</p>}
+                <p className="text-xs text-muted mt-2">
                   {new Date(n.created_at).toLocaleString()}
                 </p>
               </Link>
@@ -88,8 +88,8 @@ export default async function NotificationsPage() {
         </div>
       ) : (
         (!pendingBookings || pendingBookings.length === 0) && (
-          <div className="text-center py-16 bg-white rounded-2xl border border-[#f0ebe3]">
-            <p className="text-gray-500">No new notifications.</p>
+          <div className="text-center py-16 bg-surface rounded-2xl border border-line">
+            <p className="text-muted">No new notifications.</p>
           </div>
         )
       )}

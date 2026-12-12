@@ -78,58 +78,58 @@ function MessagesContent() {
   const unread = (c: any) => { if (c.mine) return false; try { return Date.parse(c.at) > Number(localStorage.getItem(seenKey(c.id)) || 0) } catch { return false } }
 
   return (
-    <div className="flex h-[calc(100dvh-13rem)] md:h-[calc(100vh-10rem)] border border-[#f0ebe3] rounded-2xl bg-white overflow-hidden">
-      <div className={`${withUser ? 'hidden md:block' : 'block'} w-full md:w-80 md:border-r border-[#f0ebe3] overflow-y-auto`}>
-        <h1 className="p-4 text-lg font-semibold border-b border-[#f0ebe3]">Messages</h1>
-        {convos.length === 0 && <p className="p-6 text-sm text-gray-500">No conversations yet. Message a Pro from their profile or after booking.</p>}
+    <div className="flex h-[calc(100dvh-13rem)] md:h-[calc(100vh-10rem)] border border-line rounded-2xl bg-surface overflow-hidden">
+      <div className={`${withUser ? 'hidden md:block' : 'block'} w-full md:w-80 md:border-r border-line overflow-y-auto`}>
+        <h1 className="p-4 text-lg font-semibold border-b border-line">Messages</h1>
+        {convos.length === 0 && <p className="p-6 text-sm text-muted">No conversations yet. Message a Pro from their profile or after booking.</p>}
         {convos.map(c => (
-          <Link key={c.id} href={`/dashboard/messages?with=${c.id}`} className={`flex items-center gap-3 p-4 border-b border-[#f7f3ea] hover:bg-[#f7faf5] ${withUser === c.id ? 'bg-[#f0f7ed]' : ''}`}>
-            <span className="w-11 h-11 rounded-full bg-[#f0f7ed] text-[#5c7d4e] font-medium flex items-center justify-center overflow-hidden flex-shrink-0">
+          <Link key={c.id} href={`/dashboard/messages?with=${c.id}`} className={`flex items-center gap-3 p-4 border-b border-[#f7f3ea] hover:bg-sage-soft ${withUser === c.id ? 'bg-sage-soft' : ''}`}>
+            <span className="w-11 h-11 rounded-full bg-sage-soft text-matcha font-medium flex items-center justify-center overflow-hidden flex-shrink-0">
               {c.avatar ? <Image src={c.avatar} alt="" width={44} height={44} className="object-cover w-full h-full" /> : (c.name || '?')[0]}
             </span>
             <span className="min-w-0 flex-1">
               <span className={`block truncate ${unread(c) ? 'font-semibold' : 'font-medium'}`}>{c.name}</span>
-              <span className={`block truncate text-sm ${unread(c) ? 'text-gray-900' : 'text-gray-500'}`}>{c.mine ? 'You: ' : ''}{c.last}</span>
+              <span className={`block truncate text-sm ${unread(c) ? 'text-ink' : 'text-muted'}`}>{c.mine ? 'You: ' : ''}{c.last}</span>
             </span>
-            {unread(c) && <span className="w-2.5 h-2.5 rounded-full bg-[#5c7d4e]" aria-label="Unread" />}
+            {unread(c) && <span className="w-2.5 h-2.5 rounded-full bg-matcha" aria-label="Unread" />}
           </Link>
         ))}
       </div>
 
       <div className={`${withUser ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-w-0`}>
         {!withUser ? (
-          <div className="flex-1 flex items-center justify-center text-gray-500 p-6 text-center">Choose a conversation to start messaging.</div>
+          <div className="flex-1 flex items-center justify-center text-muted p-6 text-center">Choose a conversation to start messaging.</div>
         ) : (
           <>
-            <div className="p-3 border-b border-[#f0ebe3] flex items-center gap-3">
-              <Link href="/dashboard/messages" className="md:hidden px-2 py-1 text-[#5c7d4e]" aria-label="Back to conversations">←</Link>
+            <div className="p-3 border-b border-line flex items-center gap-3">
+              <Link href="/dashboard/messages" className="md:hidden px-2 py-1 text-matcha" aria-label="Back to conversations">←</Link>
               <span className="font-semibold truncate">{other?.full_name || 'Chat'}</span>
-              {other?.id && <Link href={`/dashboard/pro/${other.id}`} className="ml-auto text-sm text-[#5c7d4e] hidden sm:block">View profile</Link>}
+              {other?.id && <Link href={`/dashboard/pro/${other.id}`} className="ml-auto text-sm text-matcha hidden sm:block">View profile</Link>}
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {thread.length === 0 && <p className="text-sm text-gray-500 text-center mt-8">Say hello to start the conversation.</p>}
+              {thread.length === 0 && <p className="text-sm text-muted text-center mt-8">Say hello to start the conversation.</p>}
               {thread.map(m => {
                 const mine = m.sender_id === me?.id
                 return (
                   <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${mine ? 'bg-[#5c7d4e] text-white' : 'bg-[#f4f1ea] text-gray-900'}`}>
+                    <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${mine ? 'bg-matcha text-matcha-foreground' : 'bg-[#f4f1ea] text-ink'}`}>
                       <p className="whitespace-pre-wrap break-words">{m.content}</p>
-                      {m.booking_id && <Link href={`/dashboard/bookings/${m.booking_id}`} className={`block text-xs underline mt-1 ${mine ? 'text-white/80' : 'text-[#5c7d4e]'}`}>View booking</Link>}
+                      {m.booking_id && <Link href={`/dashboard/bookings/${m.booking_id}`} className={`block text-xs underline mt-1 ${mine ? 'text-white/80' : 'text-matcha'}`}>View booking</Link>}
                     </div>
                   </div>
                 )
               })}
               <div ref={bottom} />
             </div>
-            <div className="border-t border-[#f0ebe3] p-3 space-y-2">
+            <div className="border-t border-line p-3 space-y-2">
               <div className="flex gap-2 overflow-x-auto">
-                {QUICK.map(q => <button key={q} type="button" onClick={() => send(q)} className="flex-shrink-0 text-xs border border-[#e8e0d5] rounded-full px-3 py-1.5 text-gray-700 hover:bg-[#f0f7ed]">{q}</button>)}
+                {QUICK.map(q => <button key={q} type="button" onClick={() => send(q)} className="flex-shrink-0 text-xs border border-line rounded-full px-3 py-1.5 text-ink hover:bg-sage-soft">{q}</button>)}
               </div>
               {err && <p role="alert" className="text-xs text-red-700">{err}</p>}
               <form onSubmit={e => { e.preventDefault(); send(text) }} className="flex gap-2">
                 <input value={text} onChange={e => setText(e.target.value)} placeholder="Write a message" aria-label="Message" maxLength={2000}
-                  className="flex-1 min-w-0 border border-[#e8e0d5] rounded-xl px-4 py-2.5 text-base" />
-                <button disabled={sending || !text.trim()} className="bg-[#5c7d4e] text-white px-5 rounded-xl text-sm font-medium disabled:opacity-50">Send</button>
+                  className="flex-1 min-w-0 border border-line rounded-xl px-4 py-2.5 text-base" />
+                <button disabled={sending || !text.trim()} className="bg-matcha text-matcha-foreground px-5 rounded-xl text-sm font-medium disabled:opacity-50">Send</button>
               </form>
             </div>
           </>

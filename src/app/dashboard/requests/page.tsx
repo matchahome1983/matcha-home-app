@@ -95,28 +95,28 @@ export default function RequestsPage() {
   return (
     <div className="max-w-3xl mx-auto">
       <h1 className="text-2xl font-semibold mb-6">Requests</h1>
-      {requests.length === 0 && <p className="text-gray-500">No pending requests.</p>}
+      {requests.length === 0 && <p className="text-muted">No pending requests.</p>}
 
       {requests.map((r) => (
-        <div key={r.id} className="bg-white border rounded-2xl p-5 mb-4">
+        <div key={r.id} className="bg-surface border rounded-2xl p-5 mb-4">
           <div className="flex justify-between items-start">
             <div>
               <p className="font-medium">{r.profiles?.full_name || 'Client'}</p>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted">
                 {r.start_time ? new Date(r.start_time).toLocaleString() : 'Time TBD'}
               </p>
               {r.notes && <p className="text-sm mt-2">Notes: {r.notes}</p>}
-              {r.family_notes && <p className="text-sm text-gray-600">Family: {r.family_notes}</p>}
-              <Link href={`/dashboard/bookings/${r.id}`} className="text-sm text-[#5c7d4e] mt-2 inline-block">Details and safety</Link>
+              {r.family_notes && <p className="text-sm text-muted">Family: {r.family_notes}</p>}
+              <Link href={`/dashboard/bookings/${r.id}`} className="text-sm text-matcha mt-2 inline-block">Details and safety</Link>
             </div>
-            <span className="text-xs px-2 py-1 rounded-full bg-gray-100">{r.status}</span>
+            <span className="text-xs px-2 py-1 rounded-full bg-surface-subtle">{r.status}</span>
           </div>
 
           {r.status === 'pending' && (
             <div className="flex gap-3 mt-4">
               <button
                 onClick={() => updateStatus(r.id, 'confirmed', r.start_time)}
-                className="bg-[#5c7d4e] text-white px-4 py-2 rounded-xl text-sm"
+                className="bg-matcha text-matcha-foreground px-4 py-2 rounded-xl text-sm"
               >
                 Confirm
               </button>
@@ -131,7 +131,7 @@ export default function RequestsPage() {
 
           <Link
             href={`/dashboard/messages?with=${r.client_id}`}
-            className="inline-block mt-3 text-sm text-[#5c7d4e]"
+            className="inline-block mt-3 text-sm text-matcha"
           >
             Message client
           </Link>

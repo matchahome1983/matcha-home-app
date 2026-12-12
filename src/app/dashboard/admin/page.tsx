@@ -19,10 +19,10 @@ export default async function AdminPage() {
           <Link
             key={u.id}
             href={`/dashboard/admin/user/${u.id}`}
-            className="block bg-white border border-gray-200 rounded-xl p-4 hover:bg-gray-50"
+            className="block bg-surface border border-line rounded-xl p-4 hover:bg-surface-subtle"
           >
             <div className="font-medium">{u.full_name || 'No name'}</div>
-            <div className="text-sm text-gray-500">
+            <div className="text-sm text-muted">
               {u.email} · {u.role} · {u.city || 'No city'}
             </div>
           </Link>

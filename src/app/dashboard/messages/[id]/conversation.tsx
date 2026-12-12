@@ -63,20 +63,20 @@ export default function Conversation({
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-xl font-semibold text-[#2c2c2c] mb-4">{otherName}</h1>
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-[#f0ebe3] min-h-[300px] max-h-[60vh] overflow-y-auto">
+      <h1 className="text-xl font-semibold text-ink mb-4">{otherName}</h1>
+      <div className="bg-surface rounded-2xl p-4 shadow-sm border border-line min-h-[300px] max-h-[60vh] overflow-y-auto">
         {messages.length > 0 ? (
           messages.map((m: any) => (
             <div key={m.id} className={`mb-3 ${m.sender_id === currentUserId ? 'text-right' : 'text-left'}`}>
               <span className={`inline-block px-3 py-2 rounded-xl text-sm ${
-                m.sender_id === currentUserId ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100'
+                m.sender_id === currentUserId ? 'bg-matcha text-white' : 'bg-surface-subtle'
               }`}>
                 {m.content}
               </span>
             </div>
           ))
         ) : (
-          <p className="text-gray-400 text-sm">No messages yet. Start the conversation.</p>
+          <p className="text-muted text-sm">No messages yet. Start the conversation.</p>
         )}
         <div ref={bottomRef} />
       </div>

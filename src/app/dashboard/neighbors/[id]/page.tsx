@@ -61,63 +61,63 @@ export default function CircleDetailPage() {
   }
 
   if (loading) return <div className="skeleton h-40 max-w-2xl mx-auto" />
-  if (!circle) return <p className="text-gray-600">Circle not found, or you’re not a member.</p>
+  if (!circle) return <p className="text-muted">Circle not found, or you’re not a member.</p>
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <Link href="/dashboard/neighbors" className="text-sm text-[#5c7d4e]">← Neighbors</Link>
+      <Link href="/dashboard/neighbors" className="text-sm text-matcha">← Neighbors</Link>
       <div>
         <h1 className="text-2xl font-semibold">{circle.name}</h1>
-        <p className="text-gray-500">{circle.area_label || 'No area set'} · {count} {count === 1 ? 'family' : 'families'}</p>
+        <p className="text-muted">{circle.area_label || 'No area set'} · {count} {count === 1 ? 'family' : 'families'}</p>
       </div>
 
-      <section className="bg-white border border-[#f0ebe3] rounded-2xl p-6">
+      <section className="bg-surface border border-line rounded-2xl p-6">
         <h2 className="font-semibold mb-1">Invite neighbors</h2>
-        <p className="text-sm text-gray-600 mb-3">Anyone with this link can join, so share it only with people you know.</p>
+        <p className="text-sm text-muted mb-3">Anyone with this link can join, so share it only with people you know.</p>
         <div className="flex gap-2">
-          <input readOnly value={link} aria-label="Invite link" className="flex-1 min-w-0 border border-[#f0ebe3] rounded-xl px-3 py-2 text-sm" />
-          <button onClick={copy} className="bg-[#5c7d4e] text-white px-4 py-2 rounded-xl text-sm font-medium">{copied ? 'Copied' : 'Copy'}</button>
+          <input readOnly value={link} aria-label="Invite link" className="flex-1 min-w-0 border border-line rounded-xl px-3 py-2 text-sm" />
+          <button onClick={copy} className="bg-matcha text-matcha-foreground px-4 py-2 rounded-xl text-sm font-medium">{copied ? 'Copied' : 'Copy'}</button>
         </div>
-        {typeof navigator !== 'undefined' && 'share' in navigator && <button onClick={share} className="mt-3 border border-[#f0ebe3] px-4 py-2 rounded-xl text-sm font-medium">Share…</button>}
+        {typeof navigator !== 'undefined' && 'share' in navigator && <button onClick={share} className="mt-3 border border-line px-4 py-2 rounded-xl text-sm font-medium">Share…</button>}
       </section>
 
       <section>
         <h2 className="text-lg font-semibold mb-3">Recommended by neighbors</h2>
-        {recs.length === 0 ? <div className="bg-white border border-[#f0ebe3] rounded-2xl p-6 text-center text-gray-600">No recommendations yet. Be the first to share a Pro you trust.</div> : (
+        {recs.length === 0 ? <div className="bg-surface border border-line rounded-2xl p-6 text-center text-muted">No recommendations yet. Be the first to share a Pro you trust.</div> : (
           <div className="space-y-3">
             {recs.map(r => (
-              <div key={r.id} className="bg-white border border-[#f0ebe3] rounded-2xl p-5 flex items-start justify-between gap-3">
+              <div key={r.id} className="bg-surface border border-line rounded-2xl p-5 flex items-start justify-between gap-3">
                 <Link href={`/dashboard/pro/${r.pro.id}`} className="min-w-0">
                   <p className="font-semibold">{r.pro.full_name}</p>
-                  <p className="text-sm text-gray-500">{r.pro.city}{r.pro.hourly_rate ? ` · $${r.pro.hourly_rate}/hr` : ''}</p>
-                  {r.note && <p className="text-sm text-gray-700 mt-1">“{r.note}”</p>}
+                  <p className="text-sm text-muted">{r.pro.city}{r.pro.hourly_rate ? ` · $${r.pro.hourly_rate}/hr` : ''}</p>
+                  {r.note && <p className="text-sm text-ink mt-1">“{r.note}”</p>}
                 </Link>
-                {r.recommended_by === uid && <button onClick={() => removeRec(r.id)} className="text-xs text-gray-500 underline flex-shrink-0">Remove</button>}
+                {r.recommended_by === uid && <button onClick={() => removeRec(r.id)} className="text-xs text-muted underline flex-shrink-0">Remove</button>}
               </div>
             ))}
           </div>
         )}
       </section>
 
-      <section className="bg-white border border-[#f0ebe3] rounded-2xl p-6 space-y-3">
+      <section className="bg-surface border border-line rounded-2xl p-6 space-y-3">
         <h2 className="font-semibold">Recommend a Pro</h2>
         {mine.length === 0 ? (
-          <p className="text-sm text-gray-600">Save a Pro to <Link href="/dashboard/search" className="text-[#5c7d4e] underline">Your Circle</Link> first, then you can recommend them here.</p>
+          <p className="text-sm text-muted">Save a Pro to <Link href="/dashboard/search" className="text-matcha underline">Your Circle</Link> first, then you can recommend them here.</p>
         ) : (
           <>
-            <select aria-label="Choose a Pro" value={pick} onChange={e => setPick(e.target.value)} className="w-full border border-[#f0ebe3] rounded-xl px-3 py-2.5 text-sm">
+            <select aria-label="Choose a Pro" value={pick} onChange={e => setPick(e.target.value)} className="w-full border border-line rounded-xl px-3 py-2.5 text-sm">
               <option value="">Choose a Pro from Your Circle</option>
               {mine.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
             </select>
-            <input value={note} onChange={e => setNote(e.target.value)} maxLength={200} placeholder="Why do you recommend them? (optional)" aria-label="Note" className="w-full border border-[#f0ebe3] rounded-xl px-3 py-2.5 text-sm" />
-            <button onClick={recommend} disabled={!pick} className="bg-[#5c7d4e] text-white px-5 py-2.5 rounded-xl text-sm font-medium disabled:opacity-50">Share with circle</button>
+            <input value={note} onChange={e => setNote(e.target.value)} maxLength={200} placeholder="Why do you recommend them? (optional)" aria-label="Note" className="w-full border border-line rounded-xl px-3 py-2.5 text-sm" />
+            <button onClick={recommend} disabled={!pick} className="bg-matcha text-matcha-foreground px-5 py-2.5 rounded-xl text-sm font-medium disabled:opacity-50">Share with circle</button>
           </>
         )}
-        <p className="text-xs text-gray-500">Only circle members see recommendations. Your name is not shown next to them.</p>
+        <p className="text-xs text-muted">Only circle members see recommendations. Your name is not shown next to them.</p>
       </section>
 
-      {msg && <p role="status" className="text-sm text-gray-700">{msg}</p>}
-      <button onClick={leave} className="text-sm text-gray-500 underline">Leave this circle</button>
+      {msg && <p role="status" className="text-sm text-ink">{msg}</p>}
+      <button onClick={leave} className="text-sm text-muted underline">Leave this circle</button>
     </div>
   )
 }

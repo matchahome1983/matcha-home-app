@@ -28,8 +28,8 @@ export default function EarningsPage() {
   return (
     <div className="max-w-2xl mx-auto">
       <h1 className="text-2xl font-semibold mb-2">Earnings</h1>
-      <p className="text-3xl font-bold text-[#5c7d4e] mb-6">${total}</p>
-      <p className="text-sm text-gray-500 mb-4">{bookings.length} completed jobs</p>
+      <p className="text-3xl font-bold text-matcha mb-6">${total}</p>
+      <p className="text-sm text-muted mb-4">{bookings.length} completed jobs</p>
       {bookings.map(b => (
         <div key={b.id} className="border-b py-3 text-sm">
           {new Date(b.start_time).toLocaleDateString()} — Completed

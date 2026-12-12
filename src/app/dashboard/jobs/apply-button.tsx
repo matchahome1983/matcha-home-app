@@ -27,7 +27,7 @@ export default function ApplyButton({ jobId }: { jobId: string }) {
     <button
       onClick={apply}
       disabled={loading || applied}
-      className="text-sm bg-[#5c7d4e] text-white px-4 py-2 rounded-xl font-medium disabled:opacity-50"
+      className="text-sm bg-matcha text-matcha-foreground px-4 py-2 rounded-xl font-medium disabled:opacity-50"
     >
       {applied ? 'Applied' : loading ? 'Applying...' : 'Apply'}
     </button>
