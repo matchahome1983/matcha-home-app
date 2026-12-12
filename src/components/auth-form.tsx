@@ -79,15 +79,8 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-2">
       <aside className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-matcha to-matcha-strong text-white p-12">
-        <a href={SITE}>
-          <Image 
-            src="/logo.png" 
-            alt="Matcha Home" 
-            width={180} 
-            height={46} 
-            className="h-11 w-auto brightness-0 invert" 
-            priority 
-          />
+        <a href={SITE} className="text-3xl font-semibold tracking-tight text-white">
+          Matcha Home
         </a>
         <div>
           <h2 className="text-4xl font-semibold leading-tight max-w-md">Flexible help for the whole house</h2>
