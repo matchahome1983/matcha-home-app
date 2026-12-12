@@ -79,8 +79,15 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-2">
       <aside className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-matcha to-matcha-strong text-white p-12">
-        <a href={SITE} className="text-3xl font-semibold tracking-tight text-white">
-          Matcha Home
+        <a href={SITE}>
+          <Image 
+            src="/logo-white.png" 
+            alt="Matcha Home" 
+            width={180} 
+            height={46} 
+            className="h-11 w-auto" 
+            priority 
+          />
         </a>
         <div>
           <h2 className="text-4xl font-semibold leading-tight max-w-md">Flexible help for the whole house</h2>
@@ -165,3 +172,8 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
     </div>
   )
 }
+Replace the file, commit, and push. The white logo will show on the green panel.
+
+
+
+
