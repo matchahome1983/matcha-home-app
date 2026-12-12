@@ -7,78 +7,99 @@ import { useRouter } from 'next/navigation'
 export default function NewJobPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [date, setDate] = useState('')
-  const [time, setTime] = useState('')
-  const [hours, setHours] = useState('2')
+  const [service, setService] = useState('Childcare')
+  const [location, setLocation] = useState('')
+  const [hours, setHours] = useState('3')
   const [loading, setLoading] = useState(false)
-  const supabase = createClient()
   const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
+    const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    await supabase.from('job_posts').insert({
+    await supabase.from('bookings').insert({
       client_id: user.id,
-      title,
-      description,
-      preferred_date: date,
-      preferred_time: time,
-      duration_hours: parseFloat(hours),
+      status: 'pending',
+      notes: `${title}\n\n${description}`,
+      start_time: new Date().toISOString(),
+      family_notes: `Service: ${service} · Location: ${location} · ~${hours} hours`,
     })
 
-    router.push('/dashboard/jobs')
     setLoading(false)
+    router.push('/dashboard/bookings')
   }
 
   return (
     <div className="max-w-xl mx-auto">
-      <h1 className="text-2xl font-semibold text-ink mb-6">Post a Job</h1>
-      <form onSubmit={handleSubmit} className="bg-surface rounded-2xl p-6 shadow-sm border border-line space-y-4">
-        <input
-          value={title}
-          onChange={e => setTitle(e.target.value)}
-          placeholder="What do you need help with?"
-          required
-          className="w-full border border-line rounded-xl px-3 py-2 text-sm"
-        />
-        <textarea
-          value={description}
-          onChange={e => setDescription(e.target.value)}
-          placeholder="Details"
-          rows={3}
-          className="w-full border border-line rounded-xl px-3 py-2 text-sm"
-        />
-        <input
-          type="date"
-          value={date}
-          onChange={e => setDate(e.target.value)}
-          className="w-full border border-line rounded-xl px-3 py-2 text-sm"
-        />
-        <input
-          type="time"
-          value={time}
-          onChange={e => setTime(e.target.value)}
-          className="w-full border border-line rounded-xl px-3 py-2 text-sm"
-        />
-        <select
-          value={hours}
-          onChange={e => setHours(e.target.value)}
-          className="w-full border border-line rounded-xl px-3 py-2 text-sm"
-        >
-          <option value="1">1 hour</option>
-          <option value="2">2 hours</option>
-          <option value="3">3 hours</option>
-          <option value="4">4 hours</option>
-        </select>
+      <h1 className="text-2xl font-semibold mb-6">Create an ad</h1>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium mb-1">Title</label>
+          <input
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+            placeholder="e.g. Help needed for aging parents"
+            className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
+            required
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Description</label>
+          <textarea
+            value={description}
+            onChange={e => setDescription(e.target.value)}
+            placeholder="Tell Pros what you need..."
+            rows={4}
+            className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
+            required
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Service</label>
+          <select
+            value={service}
+            onChange={e => setService(e.target.value)}
+            className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
+          >
+            <option>Childcare</option>
+            <option>Parent Support</option>
+            <option>House Refresh</option>
+            <option>Laundry & Dishes</option>
+            <option>Simple Meal Prep</option>
+            <option>Errands</option>
+            <option>Party Help</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Location</label>
+          <input
+            value={location}
+            onChange={e => setLocation(e.target.value)}
+            placeholder="Granite Bay"
+            className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-1">Estimated hours</label>
+          <select
+            value={hours}
+            onChange={e => setHours(e.target.value)}
+            className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
+          >
+            {[1,2,3,4,5,6,7,8].map(h => (
+              <option key={h} value={h}>{h} hours</option>
+            ))}
+          </select>
+        </div>
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-matcha text-matcha-foreground py-2.5 rounded-xl text-sm font-medium disabled:opacity-50"
+          className="w-full bg-[#5c7d4e] text-white py-3 rounded-xl font-medium disabled:opacity-50"
         >
-          {loading ? 'Posting...' : 'Post job'}
+          {loading ? 'Posting…' : 'Post ad'}
         </button>
       </form>
     </div>

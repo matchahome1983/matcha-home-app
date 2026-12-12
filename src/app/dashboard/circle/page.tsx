@@ -1,84 +1,94 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+'use client'
+
+import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import CircleHeart from '@/components/circle-heart'
-import { isHidden } from '@/lib/plans'
-import { Busy, dayLabel, formatTimeMs, nextOpening, ymdInTz } from '@/lib/scheduling'
+import Image from 'next/image'
 
-export default async function CirclePage() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+export default function CirclePage() {
+  const [members, setMembers] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const router = useRouter()
 
-  // The Add to Circle button saves to circle_members; older saves may be in circle. Show both.
-  const { data: members } = await supabase.from('circle_members').select('pro_id').eq('client_id', user.id)
-  const { data: legacy } = await supabase.from('circle').select('pro_id').eq('client_id', user.id)
-  const ids = [...new Set([...(members || []), ...(legacy || [])].map((r: any) => r.pro_id).filter(Boolean))]
+  useEffect(() => {
+    const supabase = createClient()
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        router.push('/login')
+        return
+      }
 
-  const { data: profiles } = ids.length
-    ? await supabase.from('profiles').select('*').in('id', ids)
-    : { data: [] as any[] }
-  const pros = (profiles || []).filter((p: any) => !isHidden(p))
+      const { data } = await supabase
+        .from('circle_members')
+        .select(`
+          id,
+          profiles!pro_id (id, full_name, city, hourly_rate, avatar_url, available_now, years_experience, families_helped)
+        `)
+        .eq('client_id', user.id)
 
-  // Next opening for each Pro, so "Book again" shows when they are free.
-  const nowMs = Date.now()
-  const { data: av } = pros.length
-    ? await supabase.from('availability').select('pro_id, day_of_week, start_time, end_time').in('pro_id', pros.map((p: any) => p.id))
-    : { data: [] as any[] }
-  const { data: busyRows } = pros.length
-    ? await supabase.rpc('get_busy_times_for_pros', {
-        p_pro_ids: pros.map((p: any) => p.id),
-        p_from: new Date(nowMs - 86400000).toISOString(),
-        p_to: new Date(nowMs + 16 * 86400000).toISOString(),
-      })
-    : { data: [] as any[] }
-  const nextFor = (id: string) =>
-    nextOpening(
-      (av || []).filter((r: any) => r.pro_id === id),
-      (busyRows || []).filter((r: any) => r.pro_id === id).map((r: any): Busy => ({ start: r.start_time, end: r.end_time })),
-      nowMs,
-    )
-  const today = ymdInTz(nowMs)
+      setMembers(data || [])
+      setLoading(false)
+    }
+    load()
+  }, [router])
+
+  if (loading) return <div className="p-8 text-center text-gray-500">Loading your Circle…</div>
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-ink">Your Circle</h1>
-        <p className="text-muted mt-1">Pros you’ve saved. Book them again in a couple of taps.</p>
-      </div>
+      <h1 className="text-2xl font-semibold mb-6">Your Circle</h1>
 
-      {pros.length > 0 ? (
-        <div className="space-y-4">
-          {pros.map((pro: any) => {
-            const n = nextFor(pro.id)
+      {members.length === 0 ? (
+        <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center">
+          <p className="text-gray-500 mb-4">Your Circle is empty.</p>
+          <Link href="/dashboard/search" className="text-[#5c7d4e] font-medium hover:underline">
+            Find Pros to add
+          </Link>
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 gap-5">
+          {members.map(m => {
+            const p = m.profiles
             return (
-              <div key={pro.id} className="bg-surface rounded-2xl p-5 shadow-sm border border-line flex items-center gap-4">
-                <Link href={`/dashboard/pro/${pro.id}`} className="flex items-center gap-4 flex-1 min-w-0">
-                  <div className="w-14 h-14 rounded-full bg-sage-soft flex items-center justify-center text-lg font-medium text-matcha flex-shrink-0 overflow-hidden">
-                    {pro.avatar_url ? <img src={pro.avatar_url} alt={pro.full_name} className="w-full h-full object-cover" /> : pro.full_name?.[0] || 'P'}
+              <div key={m.id} className="bg-white border border-gray-200 rounded-2xl p-5">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-full bg-gray-100 overflow-hidden relative">
+                    {p.avatar_url ? (
+                      <Image src={p.avatar_url} alt="" fill className="object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xl text-gray-400">
+                        {(p.full_name || 'P')[0]}
+                      </div>
+                    )}
                   </div>
-                  <div className="min-w-0">
-                    <h3 className="font-semibold text-ink truncate">{pro.full_name}</h3>
-                    <p className="text-sm text-muted">{pro.city || 'Location not set'}{pro.hourly_rate ? ` · $${pro.hourly_rate}/hr` : ''}</p>
-                    <div className="flex flex-wrap gap-1.5 mt-1.5">
-                      {pro.available_now && <span className="bg-green-100 text-green-800 text-xs px-2.5 py-0.5 rounded-full">Available now</span>}
-                      {n && <span className="bg-sage-soft text-matcha text-xs px-2.5 py-0.5 rounded-full">Next: {dayLabel(n.ymd, today)} {formatTimeMs(n.ms)}</span>}
-                    </div>
+                  <div>
+                    <p className="font-semibold">{p.full_name}</p>
+                    <p className="text-sm text-gray-600">{p.city || 'Local'}</p>
+                    {p.hourly_rate && <p className="text-sm">${p.hourly_rate}/hr</p>}
+                    {p.years_experience && (
+                      <p className="text-xs text-gray-500">{p.years_experience}+ years</p>
+                    )}
                   </div>
-                </Link>
-                <div className="flex flex-col items-end gap-2">
-                  <Link href={`/dashboard/pro/${pro.id}`} className="bg-matcha text-matcha-foreground px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap">Book again</Link>
-                  <CircleHeart proId={pro.id} initial />
+                </div>
+                <div className="mt-4 flex gap-3">
+                  <Link
+                    href={`/dashboard/pro/${p.id}`}
+                    className="flex-1 text-center bg-[#5c7d4e] text-white py-2.5 rounded-xl text-sm font-medium"
+                  >
+                    Book again
+                  </Link>
+                  <Link
+                    href={`/dashboard/messages?with=${p.id}`}
+                    className="flex-1 text-center border border-gray-300 py-2.5 rounded-xl text-sm font-medium"
+                  >
+                    Message
+                  </Link>
                 </div>
               </div>
             )
           })}
-        </div>
-      ) : (
-        <div className="text-center py-16 bg-surface rounded-2xl border border-line">
-          <p className="text-muted">Your Circle is empty.</p>
-          <p className="text-sm text-muted mt-1">Tap the heart on any Pro to save them here.</p>
-          <Link href="/dashboard/search" className="inline-block mt-4 text-sm text-matcha hover:underline">Find Pros</Link>
         </div>
       )}
     </div>
