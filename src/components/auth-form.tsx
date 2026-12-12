@@ -79,7 +79,16 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-2">
       <aside className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-matcha to-matcha-strong text-white p-12">
-        <a href={SITE}><Image src="/logo.png" alt="Matcha Home" width={180} height={46} className="h-11 w-auto brightness-0 invert" priority /></a>
+        <a href={SITE}>
+          <Image 
+            src="/logo-white.png" 
+            alt="Matcha Home" 
+            width={180} 
+            height={46} 
+            className="h-11 w-auto" 
+            priority 
+          />
+        </a>
         <div>
           <h2 className="text-4xl font-semibold leading-tight max-w-md">Flexible help for the whole house</h2>
           <ul className="mt-8 space-y-4 text-white/90 max-w-md">
@@ -93,7 +102,16 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
 
       <main className="flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-md">
-          <a href={SITE} className="lg:hidden block mb-6 text-center"><Image src="/logo.png" alt="Matcha Home" width={160} height={40} className="h-10 w-auto mx-auto" priority /></a>
+          <a href={SITE} className="lg:hidden block mb-6 text-center">
+            <Image 
+              src="/logo.png" 
+              alt="Matcha Home" 
+              width={160} 
+              height={40} 
+              className="h-10 w-auto mx-auto" 
+              priority 
+            />
+          </a>
           <div className="bg-surface rounded-3xl p-6 sm:p-8 shadow-sm border border-line">
             <div role="tablist" className="grid grid-cols-2 bg-[#f4f1ea] rounded-xl p-1 mb-6">
               {(['login', 'signup'] as const).map(m => (
