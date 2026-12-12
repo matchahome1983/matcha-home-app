@@ -81,11 +81,11 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
       <aside className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-matcha to-matcha-strong text-white p-12">
         <a href={SITE}>
           <Image 
-            src="/logo-white.png" 
+            src="/logo.png" 
             alt="Matcha Home" 
             width={180} 
             height={46} 
-            className="h-11 w-auto" 
+            className="h-11 w-auto brightness-0 invert" 
             priority 
           />
         </a>
