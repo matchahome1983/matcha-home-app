@@ -10,6 +10,7 @@ import LogoutButton from './logout-button'
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<any>(null)
   const [open, setOpen] = useState(false)
+  const [dark, setDark] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
 
@@ -29,6 +30,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setProfile(data)
     }
     load()
+
+    // Simple dark mode check (you can expand this later)
+    const isDark = document.documentElement.classList.contains('dark')
+    setDark(isDark)
   }, [router])
 
   const isPro = profile?.role === 'pro'
@@ -52,8 +57,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       ]
 
   return (
-    <div className="min-h-screen bg-[#fbf8f3] dark:bg-gray-900 text-gray-900 dark:text-gray-100 flex flex-col">
-      <header className="bg-white dark:bg-gray-800 border-b border-[#e8e0d5] dark:border-gray-700 sticky top-0 z-50">
+    <div className={`min-h-screen flex flex-col ${dark ? 'bg-gray-900 text-gray-100' : 'bg-[#fbf8f3] text-gray-900'}`}>
+      <header className={`border-b sticky top-0 z-50 ${dark ? 'bg-gray-800 border-gray-700' : 'bg-white border-[#e8e0d5]'}`}>
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/dashboard" className="flex items-center gap-2">
             <Image
@@ -74,7 +79,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 className={`hover:text-[#5c7d4e] transition ${
                   pathname === link.href
                     ? 'text-[#5c7d4e]'
-                    : 'text-gray-700 dark:text-gray-200'
+                    : dark ? 'text-gray-200' : 'text-gray-700'
                 }`}
               >
                 {link.label}
@@ -84,7 +89,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </nav>
 
           <button
-            className="md:hidden text-2xl text-gray-700 dark:text-gray-200"
+            className={`md:hidden text-2xl ${dark ? 'text-gray-200' : 'text-gray-700'}`}
             onClick={() => setOpen(!open)}
             aria-label="Menu"
           >
@@ -93,14 +98,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
 
         {open && (
-          <div className="md:hidden border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-6 py-4 space-y-3">
+          <div className={`md:hidden border-t px-6 py-4 space-y-3 ${dark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
             {links.map(link => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
                 className={`block text-sm font-medium hover:text-[#5c7d4e] ${
-                  pathname === link.href ? 'text-[#5c7d4e]' : 'text-gray-700 dark:text-gray-200'
+                  pathname === link.href ? 'text-[#5c7d4e]' : dark ? 'text-gray-200' : 'text-gray-700'
                 }`}
               >
                 {link.label}
@@ -117,7 +122,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {children}
       </main>
 
-      <footer className="border-t border-[#e8e0d5] dark:border-gray-700 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+      <footer className={`border-t py-6 text-center text-xs ${dark ? 'border-gray-700 text-gray-400' : 'border-[#e8e0d5] text-gray-500'}`}>
         <p>Matcha Home connects clients with independent Pros. No employment relationship is created.</p>
         <p className="mt-1">© {new Date().getFullYear()} Matcha Home</p>
       </footer>
