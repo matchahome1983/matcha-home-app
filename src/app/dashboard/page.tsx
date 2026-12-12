@@ -13,8 +13,9 @@ export default function DashboardPage() {
   const [circled, setCircled] = useState<Record<string, boolean>>({})
 
   const [tab, setTab] = useState<'search' | 'describe'>('search')
-  const [date, setDate] = useState('')
-  const [time, setTime] = useState('7:00 PM')
+  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [time, setTime] = useState('9:00 AM')
+  const [duration, setDuration] = useState('3')
   const [service, setService] = useState('')
   const [people, setPeople] = useState('2')
   const [location, setLocation] = useState('Granite Bay')
@@ -56,7 +57,7 @@ export default function DashboardPage() {
   if (!profile) return null
 
   const isPro = profile.role === 'pro'
-  const showPeople = service === 'Childcare' || service === 'Parent Support'
+  const showPeople = service === 'Childcare'
 
   const quickFilters = [
     { label: 'Available Now', value: 'now' },
@@ -109,9 +110,13 @@ export default function DashboardPage() {
     }
   }
 
+  const displayDate = new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric'
+  })
+
   return (
     <div className="max-w-6xl mx-auto px-4">
-      {/* OpenTable-style search */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
         <div className="flex justify-center gap-2 mb-6">
           <button
@@ -134,44 +139,87 @@ export default function DashboardPage() {
 
         {tab === 'search' ? (
           <div className="flex flex-col items-center">
-            <div className="flex flex-wrap items-center justify-center gap-3 w-full max-w-4xl">
-              <input
-                type="date"
-                value={date}
-                onChange={e => setDate(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm w-40"
-              />
+            <div className="flex flex-wrap items-center justify-center gap-3 w-full max-w-5xl">
+              <div className="relative">
+                <input
+                  type="date"
+                  value={date}
+                  onChange={e => setDate(e.target.value)}
+                  className="absolute opacity-0 w-full h-full cursor-pointer"
+                />
+                <div className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex items-center gap-2 bg-white min-w-[130px]">
+                  <span>📅</span>
+                  <span>{displayDate}</span>
+                </div>
+              </div>
+
               <select
                 value={time}
                 onChange={e => setTime(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm w-36"
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm"
               >
                 <option>9:00 AM</option>
+                <option>10:00 AM</option>
+                <option>11:00 AM</option>
                 <option>12:00 PM</option>
+                <option>1:00 PM</option>
+                <option>2:00 PM</option>
                 <option>3:00 PM</option>
+                <option>4:00 PM</option>
+                <option>5:00 PM</option>
                 <option>6:00 PM</option>
                 <option>7:00 PM</option>
               </select>
+
               <select
-                value={people}
-                onChange={e => setPeople(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm w-32"
+                value={duration}
+                onChange={e => setDuration(e.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm"
               >
-                <option value="1">1 person</option>
-                <option value="2">2 people</option>
-                <option value="3">3 people</option>
-                <option value="4+">4+ people</option>
+                {[1,2,3,4,5,6,7,8,9].map(h => (
+                  <option key={h} value={h}>{h} {h === 1 ? 'hour' : 'hours'}</option>
+                ))}
               </select>
+
+              {showPeople && (
+                <select
+                  value={people}
+                  onChange={e => setPeople(e.target.value)}
+                  className="border border-gray-300 rounded-xl px-4 py-3 text-sm"
+                >
+                  <option value="1">1 person</option>
+                  <option value="2">2 people</option>
+                  <option value="3">3 people</option>
+                  <option value="4+">4+ people</option>
+                </select>
+              )}
+
+              <select
+                value={service}
+                onChange={e => setService(e.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm"
+              >
+                <option value="">Any service</option>
+                <option value="Childcare">Childcare</option>
+                <option value="Parent Support">Parent Support</option>
+                <option value="House Refresh">House Refresh</option>
+                <option value="Laundry & Dishes">Laundry & Dishes</option>
+                <option value="Simple Meal Prep">Simple Meal Prep</option>
+                <option value="Errands">Errands</option>
+                <option value="Party Help">Party Help</option>
+                <option value="Tutoring">Tutoring</option>
+              </select>
+
               <input
                 type="text"
                 placeholder="City or neighborhood"
                 value={location}
                 onChange={e => setLocation(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1 min-w-[200px]"
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1 min-w-[180px]"
               />
               <Link
-                href={`/dashboard/search?service=${service}&date=${date}&time=${time}&location=${location}&people=${people}`}
-                className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium hover:bg-[#4a6840]"
+                href={`/dashboard/search?service=${service}&date=${date}&time=${time}&duration=${duration}&location=${location}&people=${people}`}
+                className="bg-[#5c7d4e] text-white px-6 py-3 rounded-xl font-medium hover:bg-[#4a6840]"
               >
                 Let’s go
               </Link>
