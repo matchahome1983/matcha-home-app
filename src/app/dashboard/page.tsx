@@ -12,6 +12,9 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [service, setService] = useState('')
   const [date, setDate] = useState('')
+  const [time, setTime] = useState('9:00 AM')
+  const [location, setLocation] = useState('')
+  const [tellUs, setTellUs] = useState('')
   const router = useRouter()
 
   useEffect(() => {
@@ -50,19 +53,29 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4">
-      {/* Search bar */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 mb-10 shadow-sm">
-        <div className="flex flex-col md:flex-row gap-3">
+      {/* OpenTable-style search strip */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 mb-8">
+        <div className="flex flex-col lg:flex-row gap-3">
           <input
             type="date"
             value={date}
             onChange={e => setDate(e.target.value)}
-            className="border border-gray-300 rounded-lg px-4 py-3 text-sm flex-1"
+            className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1 min-w-[140px]"
           />
+          <select
+            value={time}
+            onChange={e => setTime(e.target.value)}
+            className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
+          >
+            <option>9:00 AM</option>
+            <option>12:00 PM</option>
+            <option>3:00 PM</option>
+            <option>6:00 PM</option>
+          </select>
           <select
             value={service}
             onChange={e => setService(e.target.value)}
-            className="border border-gray-300 rounded-lg px-4 py-3 text-sm flex-1"
+            className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
           >
             <option value="">Any service</option>
             <option value="Childcare">Childcare</option>
@@ -70,12 +83,29 @@ export default function DashboardPage() {
             <option value="Household">Household</option>
             <option value="Errands">Errands</option>
           </select>
+          <input
+            type="text"
+            placeholder="City or neighborhood"
+            value={location}
+            onChange={e => setLocation(e.target.value)}
+            className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
+          />
           <Link
-            href={`/dashboard/search?service=${service}&date=${date}`}
-            className="bg-[#5c7d4e] text-white px-8 py-3 rounded-lg font-medium text-center hover:bg-[#4a6840]"
+            href={`/dashboard/search?service=${service}&date=${date}&time=${time}&location=${location}`}
+            className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium text-center hover:bg-[#4a6840] whitespace-nowrap"
           >
             Find Pros
           </Link>
+        </div>
+
+        <div className="mt-3">
+          <input
+            type="text"
+            placeholder="Tell us what you need (e.g. after-school childcare, light housekeeping…)"
+            value={tellUs}
+            onChange={e => setTellUs(e.target.value)}
+            className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
+          />
         </div>
       </div>
 
@@ -90,56 +120,43 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {pros.map((p) => (
-              <div key={p.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition">
-                <Link href={`/dashboard/pro/${p.id}`}>
-                  <div className="h-44 bg-gray-100 relative">
-                    {p.avatar_url ? (
-                      <Image
-                        src={p.avatar_url}
-                        alt={p.full_name || ''}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-4xl text-gray-400 font-medium">
-                        {(p.full_name || 'P').charAt(0)}
-                      </div>
-                    )}
-                    {p.available_now && (
-                      <span className="absolute top-3 left-3 bg-green-600 text-white text-xs font-medium px-2 py-1 rounded-full">
-                        Available Now
-                      </span>
-                    )}
-                  </div>
-                </Link>
-
+              <Link
+                key={p.id}
+                href={`/dashboard/pro/${p.id}`}
+                className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition block"
+              >
+                <div className="h-44 bg-gray-100 relative">
+                  {p.avatar_url ? (
+                    <Image src={p.avatar_url} alt={p.full_name || ''} fill className="object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-4xl text-gray-400">
+                      {(p.full_name || 'P').charAt(0)}
+                    </div>
+                  )}
+                  {p.available_now && (
+                    <span className="absolute top-3 left-3 bg-green-600 text-white text-xs font-medium px-2 py-1 rounded-full">
+                      Available Now
+                    </span>
+                  )}
+                </div>
                 <div className="p-4">
-                  <Link href={`/dashboard/pro/${p.id}`}>
-                    <h3 className="font-semibold text-base truncate hover:underline">{p.full_name}</h3>
-                  </Link>
-
+                  <h3 className="font-semibold text-base truncate">{p.full_name}</h3>
                   <div className="flex items-center gap-1 mt-1 text-sm">
                     <span className="text-yellow-500">★★★★★</span>
                     <span className="text-gray-500 text-xs">12 reviews</span>
                   </div>
-
                   <p className="text-sm text-gray-600 mt-1">
                     {p.city || 'Local'} {p.hourly_rate ? `· $${p.hourly_rate}/hr` : ''}
                   </p>
-
                   <div className="flex flex-wrap gap-2 mt-4">
-                    {['9:00 AM', '12:00 PM', '3:00 PM'].map(time => (
-                      <Link
-                        key={time}
-                        href={`/dashboard/pro/${p.id}`}
-                        className="text-xs bg-[#5c7d4e] text-white px-3 py-1.5 rounded-full hover:bg-[#4a6840]"
-                      >
-                        {time}
-                      </Link>
+                    {['9:00 AM', '12:00 PM', '3:00 PM'].map(t => (
+                      <span key={t} className="text-xs bg-[#5c7d4e] text-white px-3 py-1.5 rounded-full">
+                        {t}
+                      </span>
                     ))}
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </>
