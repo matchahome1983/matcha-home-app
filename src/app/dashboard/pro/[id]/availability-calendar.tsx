@@ -1,67 +1,38 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 
-export default function AvailableNowBooking({
+const dayOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const shortDays: Record<string, string> = {
+  Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu',
+  Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun',
+}
+
+export default function AvailabilityCalendar({
   proId,
-  availableNow,
-  approxLat,
-  approxLng,
+  availability = [],
 }: {
   proId: string
-  availableNow?: boolean
-  approxLat?: number | null
-  approxLng?: number | null
+  availability: { day_of_week: string; start_time: string; end_time?: string }[]
 }) {
-  const [eta, setEta] = useState<string | null>(null)
+  const [selectedDate, setSelectedDate] = useState('')
+  const [customTime, setCustomTime] = useState('')
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
   const router = useRouter()
 
-  useEffect(() => {
-    if (!availableNow) return
+  const grouped: Record<string, any[]> = {}
+  dayOrder.forEach(d => { grouped[d] = [] })
+  availability.forEach(slot => {
+    if (grouped[slot.day_of_week]) grouped[slot.day_of_week].push(slot)
+  })
 
-    if (!approxLat || !approxLng) {
-      setEta('~25 min')
-      return
-    }
+  const blocks = ['9:00 AM', '12:00 PM', '3:00 PM', '6:00 PM']
 
-    if (!navigator.geolocation) {
-      setEta('~25 min')
-      return
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const miles = haversine(
-          pos.coords.latitude,
-          pos.coords.longitude,
-          approxLat,
-          approxLng
-        )
-        const minutes = Math.round(miles * 2.5 + 15)
-        setEta(`~${minutes} min`)
-      },
-      () => setEta('~25 min'),
-      { timeout: 8000 }
-    )
-  }, [availableNow, approxLat, approxLng])
-
-  function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
-    const R = 3958.8
-    const dLat = ((lat2 - lat1) * Math.PI) / 180
-    const dLon = ((lon2 - lon1) * Math.PI) / 180
-    const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) ** 2
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-  }
-
-  async function bookNow() {
+  async function book(time: string) {
+    if (!selectedDate || !time) return
     setLoading(true)
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
@@ -69,15 +40,13 @@ export default function AvailableNowBooking({
       return
     }
 
-    const start = new Date(Date.now() + 20 * 60 * 1000)
-
+    const start = new Date(`${selectedDate} ${time}`)
     const { error } = await supabase.from('bookings').insert({
       client_id: user.id,
       pro_id: proId,
       status: 'pending',
       start_time: start.toISOString(),
-      notes: 'Book Now — Available Now',
-      is_instant: true,
+      notes: `Booked for ${selectedDate} at ${time}`,
     })
 
     setLoading(false)
@@ -88,23 +57,64 @@ export default function AvailableNowBooking({
     router.push('/dashboard/bookings')
   }
 
-  if (!availableNow) return null
-
   return (
-    <div className="bg-green-50 border border-green-200 rounded-2xl p-5 mb-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <p className="font-semibold text-green-800">Available Now</p>
-          <p className="text-sm text-green-700">Est. arrival {eta || 'calculating…'}</p>
-        </div>
-        <button
-          onClick={bookNow}
-          disabled={loading}
-          className="bg-[#5c7d4e] text-white px-6 py-3 rounded-xl font-medium disabled:opacity-50"
-        >
-          {loading ? 'Booking…' : 'Book Now'}
-        </button>
+    <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#f0ebe3] mb-6">
+      <h2 className="font-semibold mb-4">Availability</h2>
+
+      <div className="grid grid-cols-7 gap-2 text-center text-xs mb-6">
+        {dayOrder.map(day => (
+          <div key={day}>
+            <div className="font-medium text-gray-500 mb-1">{shortDays[day]}</div>
+            {grouped[day].length > 0 ? (
+              <div className="text-green-600">Available</div>
+            ) : (
+              <div className="text-gray-400">Unavailable</div>
+            )}
+          </div>
+        ))}
       </div>
+
+      <input
+        type="date"
+        value={selectedDate}
+        onChange={e => setSelectedDate(e.target.value)}
+        className="border border-[#f0ebe3] rounded-xl px-3 py-2.5 text-sm w-full mb-4"
+      />
+
+      {selectedDate && (
+        <>
+          <p className="text-xs text-gray-500 mb-2">Quick 3-hour blocks</p>
+          <div className="grid grid-cols-2 gap-2 mb-4">
+            {blocks.map(time => (
+              <button
+                key={time}
+                onClick={() => book(time)}
+                disabled={loading}
+                className="border border-[#f0ebe3] rounded-xl py-3 text-sm hover:bg-[#f0f7ed] disabled:opacity-50"
+              >
+                {time}
+              </button>
+            ))}
+          </div>
+
+          <p className="text-xs text-gray-500 mb-2">Or pick a custom time</p>
+          <div className="flex gap-2">
+            <input
+              type="time"
+              value={customTime}
+              onChange={e => setCustomTime(e.target.value)}
+              className="flex-1 border border-[#f0ebe3] rounded-xl px-3 py-2.5 text-sm"
+            />
+            <button
+              onClick={() => book(customTime)}
+              disabled={loading || !customTime}
+              className="bg-[#5c7d4e] text-white px-4 rounded-xl text-sm font-medium disabled:opacity-50"
+            >
+              Book
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }

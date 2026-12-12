@@ -81,7 +81,7 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
         </div>
       </div>
 
-      {/* Available Now + Book Now with live ETA */}
+      {/* Available Now + Book Now with ETA */}
       <AvailableNowBooking
         proId={pro.id}
         availableNow={pro.available_now}
@@ -89,7 +89,7 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
         approxLng={pro.approx_lng}
       />
 
-      {/* Regular weekly availability */}
+      {/* Regular weekly availability calendar */}
       <AvailabilityCalendar
         proId={pro.id}
         availability={availability || []}
