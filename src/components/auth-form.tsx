@@ -172,7 +172,6 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
     </div>
   )
 }
-Replace the file, commit, and push. The white logo will show on the green panel.
 
 
 
