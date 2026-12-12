@@ -10,13 +10,14 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<any>(null)
   const [pros, setPros] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [circled, setCircled] = useState<Record<string, boolean>>({})
 
   const [tab, setTab] = useState<'search' | 'describe'>('search')
   const [date, setDate] = useState('')
-  const [time, setTime] = useState('9:00 AM')
+  const [time, setTime] = useState('7:00 PM')
   const [service, setService] = useState('')
-  const [people, setPeople] = useState('1')
-  const [location, setLocation] = useState('')
+  const [people, setPeople] = useState('2')
+  const [location, setLocation] = useState('Granite Bay')
   const [tellUs, setTellUs] = useState('')
   const [parsing, setParsing] = useState(false)
 
@@ -67,6 +68,23 @@ export default function DashboardPage() {
     { label: 'Party Help', value: 'Party Help' },
   ]
 
+  async function toggleCircle(proId: string, e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    const currentlyCircled = circled[proId]
+    setCircled(prev => ({ ...prev, [proId]: !currentlyCircled }))
+
+    if (currentlyCircled) {
+      await supabase.from('circle_members').delete().eq('client_id', user.id).eq('pro_id', proId)
+    } else {
+      await supabase.from('circle_members').insert({ client_id: user.id, pro_id: proId })
+    }
+  }
+
   async function handleDescribe() {
     if (!tellUs.trim()) return
     setParsing(true)
@@ -77,16 +95,14 @@ export default function DashboardPage() {
         body: JSON.stringify({ text: tellUs }),
       })
       const filters = await res.json()
-
       const params = new URLSearchParams()
       if (filters.service) params.set('service', filters.service)
       if (filters.location) params.set('location', filters.location)
       if (filters.people) params.set('people', String(filters.people))
       if (filters.keywords?.length) params.set('q', filters.keywords.join(' '))
       else params.set('q', tellUs)
-
       router.push(`/dashboard/search?${params.toString()}`)
-    } catch (e) {
+    } catch {
       router.push(`/dashboard/search?q=${encodeURIComponent(tellUs)}`)
     } finally {
       setParsing(false)
@@ -95,11 +111,12 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4">
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-6">
-        <div className="flex gap-2 mb-4">
+      {/* OpenTable-style search */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
+        <div className="flex justify-center gap-2 mb-6">
           <button
             onClick={() => setTab('search')}
-            className={`px-4 py-2 rounded-full text-sm font-medium ${
+            className={`px-5 py-2 rounded-full text-sm font-medium ${
               tab === 'search' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 text-gray-700'
             }`}
           >
@@ -107,7 +124,7 @@ export default function DashboardPage() {
           </button>
           <button
             onClick={() => setTab('describe')}
-            className={`px-4 py-2 rounded-full text-sm font-medium ${
+            className={`px-5 py-2 rounded-full text-sm font-medium ${
               tab === 'describe' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 text-gray-700'
             }`}
           >
@@ -116,40 +133,25 @@ export default function DashboardPage() {
         </div>
 
         {tab === 'search' ? (
-          <div className="flex flex-col lg:flex-row gap-3">
-            <input
-              type="date"
-              value={date}
-              onChange={e => setDate(e.target.value)}
-              className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1 min-w-[140px]"
-            />
-            <select
-              value={time}
-              onChange={e => setTime(e.target.value)}
-              className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
-            >
-              <option>9:00 AM</option>
-              <option>12:00 PM</option>
-              <option>3:00 PM</option>
-              <option>6:00 PM</option>
-            </select>
-            <select
-              value={service}
-              onChange={e => setService(e.target.value)}
-              className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
-            >
-              <option value="">Any service</option>
-              <option value="Childcare">Childcare</option>
-              <option value="Parent Support">Parent Support (non-medical)</option>
-              <option value="House Refresh">House Refresh</option>
-              <option value="Laundry & Dishes">Laundry & Dishes</option>
-              <option value="Simple Meal Prep">Simple Meal Prep</option>
-              <option value="Errands">Errands</option>
-              <option value="Party Help">Party Help</option>
-              <option value="Tutoring">Tutoring</option>
-            </select>
-
-            {showPeople && (
+          <div className="flex flex-col items-center">
+            <div className="flex flex-wrap items-center justify-center gap-3 w-full max-w-4xl">
+              <input
+                type="date"
+                value={date}
+                onChange={e => setDate(e.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm w-40"
+              />
+              <select
+                value={time}
+                onChange={e => setTime(e.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm w-36"
+              >
+                <option>9:00 AM</option>
+                <option>12:00 PM</option>
+                <option>3:00 PM</option>
+                <option>6:00 PM</option>
+                <option>7:00 PM</option>
+              </select>
               <select
                 value={people}
                 onChange={e => setPeople(e.target.value)}
@@ -160,27 +162,30 @@ export default function DashboardPage() {
                 <option value="3">3 people</option>
                 <option value="4+">4+ people</option>
               </select>
-            )}
-
-            <input
-              type="text"
-              placeholder="City or neighborhood"
-              value={location}
-              onChange={e => setLocation(e.target.value)}
-              className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
-            />
-            <Link
-              href={`/dashboard/search?service=${service}&date=${date}&time=${time}&location=${location}&people=${people}`}
-              className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium text-center hover:bg-[#4a6840] whitespace-nowrap"
-            >
-              Find Pros
-            </Link>
+              <input
+                type="text"
+                placeholder="City or neighborhood"
+                value={location}
+                onChange={e => setLocation(e.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1 min-w-[200px]"
+              />
+              <Link
+                href={`/dashboard/search?service=${service}&date=${date}&time=${time}&location=${location}&people=${people}`}
+                className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium hover:bg-[#4a6840]"
+              >
+                Let’s go
+              </Link>
+            </div>
+            <p className="text-xs text-gray-400 mt-3">
+              It looks like you’re near Granite Bay. Not correct?{' '}
+              <button className="text-[#5c7d4e] underline">Update location</button>
+            </p>
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-3 max-w-3xl mx-auto">
             <input
               type="text"
-              placeholder="Tell us what you need (e.g. help with aging parents at home, after-school childcare…)"
+              placeholder="Tell us what you need (e.g. help with aging parents at home…)"
               value={tellUs}
               onChange={e => setTellUs(e.target.value)}
               className="flex-1 border border-gray-300 rounded-xl px-4 py-3 text-sm"
@@ -188,7 +193,7 @@ export default function DashboardPage() {
             <button
               onClick={handleDescribe}
               disabled={parsing || !tellUs.trim()}
-              className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium hover:bg-[#4a6840] disabled:opacity-50 whitespace-nowrap"
+              className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium hover:bg-[#4a6840] disabled:opacity-50"
             >
               {parsing ? 'Finding…' : 'Find Pros'}
             </button>
@@ -196,7 +201,7 @@ export default function DashboardPage() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div className="flex flex-wrap justify-center gap-2 mb-6">
         {quickFilters.map(f => (
           <Link
             key={f.value}
@@ -208,9 +213,8 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {/* Bundles link */}
       {!isPro && (
-        <div className="mb-8">
+        <div className="flex justify-center mb-10">
           <Link
             href="/dashboard/bundles"
             className="inline-flex items-center gap-2 bg-[#f0f7ed] text-[#5c7d4e] px-5 py-3 rounded-xl font-medium hover:bg-[#e0ead8]"
@@ -234,7 +238,7 @@ export default function DashboardPage() {
               <Link
                 key={p.id}
                 href={`/dashboard/pro/${p.id}`}
-                className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition block"
+                className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all duration-200 block relative"
               >
                 <div className="h-44 bg-gray-100 relative">
                   {p.avatar_url ? (
@@ -249,6 +253,12 @@ export default function DashboardPage() {
                       Available Now
                     </span>
                   )}
+                  <button
+                    onClick={(e) => toggleCircle(p.id, e)}
+                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center text-lg hover:bg-white"
+                  >
+                    {circled[p.id] ? '♥' : '♡'}
+                  </button>
                 </div>
                 <div className="p-4">
                   <h3 className="font-semibold text-base truncate">{p.full_name}</h3>
@@ -259,7 +269,10 @@ export default function DashboardPage() {
                   <p className="text-sm text-gray-600 mt-1">
                     {p.city || 'Local'} {p.hourly_rate ? `· $${p.hourly_rate}/hr` : ''}
                   </p>
-                  <div className="flex flex-wrap gap-2 mt-4">
+                  <p className="text-xs text-gray-500 mt-2 flex items-center gap-1">
+                    <span>📅</span> Booked 24 times
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-3">
                     {['9:00 AM', '12:00 PM', '3:00 PM'].map(t => (
                       <span key={t} className="text-xs bg-[#5c7d4e] text-white px-3 py-1.5 rounded-full">
                         {t}
