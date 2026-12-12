@@ -10,11 +10,15 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<any>(null)
   const [pros, setPros] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [service, setService] = useState('')
+
+  const [tab, setTab] = useState<'search' | 'describe'>('search')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('9:00 AM')
+  const [service, setService] = useState('')
+  const [people, setPeople] = useState('1')
   const [location, setLocation] = useState('')
   const [tellUs, setTellUs] = useState('')
+
   const router = useRouter()
 
   useEffect(() => {
@@ -50,6 +54,7 @@ export default function DashboardPage() {
   if (!profile) return null
 
   const isPro = profile.role === 'pro'
+  const showPeople = service === 'Childcare' || service === 'Parent Support'
 
   const quickFilters = [
     { label: 'Available Now', value: 'now' },
@@ -60,60 +65,102 @@ export default function DashboardPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4">
-      {/* Search strip */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 mb-4">
-        <div className="flex flex-col lg:flex-row gap-3">
-          <input
-            type="date"
-            value={date}
-            onChange={e => setDate(e.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1 min-w-[140px]"
-          />
-          <select
-            value={time}
-            onChange={e => setTime(e.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
+      {/* OpenTable-style search */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 mb-6">
+        {/* Tabs */}
+        <div className="flex gap-2 mb-4">
+          <button
+            onClick={() => setTab('search')}
+            className={`px-4 py-2 rounded-full text-sm font-medium ${
+              tab === 'search' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 text-gray-700'
+            }`}
           >
-            <option>9:00 AM</option>
-            <option>12:00 PM</option>
-            <option>3:00 PM</option>
-            <option>6:00 PM</option>
-          </select>
-          <select
-            value={service}
-            onChange={e => setService(e.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
+            Search
+          </button>
+          <button
+            onClick={() => setTab('describe')}
+            className={`px-4 py-2 rounded-full text-sm font-medium ${
+              tab === 'describe' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 text-gray-700'
+            }`}
           >
-            <option value="">Any service</option>
-            <option value="Childcare">Childcare</option>
-            <option value="Parent Support">Parent Support (non-medical)</option>
-            <option value="Household">Household</option>
-            <option value="Errands">Errands</option>
-          </select>
-          <input
-            type="text"
-            placeholder="City or neighborhood"
-            value={location}
-            onChange={e => setLocation(e.target.value)}
-            className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
-          />
-          <Link
-            href={`/dashboard/search?service=${service}&date=${date}&time=${time}&location=${location}`}
-            className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium text-center hover:bg-[#4a6840] whitespace-nowrap"
-          >
-            Find Pros
-          </Link>
+            Describe in your own words
+          </button>
         </div>
 
-        <div className="mt-3">
-          <input
-            type="text"
-            placeholder="Tell us what you need (e.g. help with aging parents at home, after-school childcare…)"
-            value={tellUs}
-            onChange={e => setTellUs(e.target.value)}
-            className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
-          />
-        </div>
+        {tab === 'search' ? (
+          <div className="flex flex-col lg:flex-row gap-3">
+            <input
+              type="date"
+              value={date}
+              onChange={e => setDate(e.target.value)}
+              className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1 min-w-[140px]"
+            />
+            <select
+              value={time}
+              onChange={e => setTime(e.target.value)}
+              className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
+            >
+              <option>9:00 AM</option>
+              <option>12:00 PM</option>
+              <option>3:00 PM</option>
+              <option>6:00 PM</option>
+            </select>
+            <select
+              value={service}
+              onChange={e => setService(e.target.value)}
+              className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
+            >
+              <option value="">Any service</option>
+              <option value="Childcare">Childcare</option>
+              <option value="Parent Support">Parent Support (non-medical)</option>
+              <option value="Household">Household</option>
+              <option value="Errands">Errands</option>
+            </select>
+
+            {showPeople && (
+              <select
+                value={people}
+                onChange={e => setPeople(e.target.value)}
+                className="border border-gray-300 rounded-xl px-4 py-3 text-sm w-28"
+              >
+                <option value="1">1 person</option>
+                <option value="2">2 people</option>
+                <option value="3">3 people</option>
+                <option value="4+">4+ people</option>
+              </select>
+            )}
+
+            <input
+              type="text"
+              placeholder="City or neighborhood"
+              value={location}
+              onChange={e => setLocation(e.target.value)}
+              className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1"
+            />
+            <Link
+              href={`/dashboard/search?service=${service}&date=${date}&time=${time}&location=${location}&people=${people}`}
+              className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium text-center hover:bg-[#4a6840] whitespace-nowrap"
+            >
+              Find Pros
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              placeholder="Tell us what you need (e.g. help with aging parents at home, after-school childcare…)"
+              value={tellUs}
+              onChange={e => setTellUs(e.target.value)}
+              className="flex-1 border border-gray-300 rounded-xl px-4 py-3 text-sm"
+            />
+            <Link
+              href={`/dashboard/search?q=${encodeURIComponent(tellUs)}`}
+              className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium text-center hover:bg-[#4a6840] whitespace-nowrap"
+            >
+              Find Pros
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Quick filter chips */}
