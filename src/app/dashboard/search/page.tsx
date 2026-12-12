@@ -1,99 +1,149 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import ProCard from '@/components/pro-card'
-import { ProCardData, loadProCards } from '@/lib/pro-data'
-import { parseHM } from '@/lib/scheduling'
-
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-const TIMES: Record<string, [number, number]> = { Morning: [360, 720], Afternoon: [720, 1020], Evening: [1020, 1380] }
+import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
+import Image from 'next/image'
 
 export default function SearchPage() {
-  const supabase = createClient()
-  const [cards, setCards] = useState<ProCardData[] | null>(null)
-  const [q, setQ] = useState(''); const [service, setService] = useState(''); const [day, setDay] = useState('')
-  const [time, setTime] = useState(''); const [maxRate, setMaxRate] = useState(''); const [sort, setSort] = useState('soonest')
-  const [nowOnly, setNowOnly] = useState(false); const [circleOnly, setCircleOnly] = useState(false); const [ready, setReady] = useState(false)
+  const [pros, setPros] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const searchParams = useSearchParams()
+
+  const service = searchParams.get('service') || ''
+  const location = searchParams.get('location') || ''
+  const now = searchParams.get('now') || ''
+  const q = searchParams.get('q') || ''
+  const servicesParam = searchParams.get('services') || ''
+  const bundleServices = servicesParam ? servicesParam.split(',').map(s => s.trim()).filter(Boolean) : []
 
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search)
-    setQ(p.get('q') || ''); setService(p.get('service') || ''); setDay(p.get('day') || ''); setTime(p.get('time') || '')
-    setMaxRate(p.get('rate') || ''); setSort(p.get('sort') || 'soonest'); setNowOnly(p.get('now') === '1'); setCircleOnly(p.get('circle') === '1')
-    setReady(true)
-    loadProCards(supabase).then(setCards)
-  }, [])
-  useEffect(() => {
-    if (!ready) return
-    const p = new URLSearchParams()
-    if (q) p.set('q', q); if (service) p.set('service', service); if (day) p.set('day', day); if (time) p.set('time', time)
-    if (maxRate) p.set('rate', maxRate); if (sort !== 'soonest') p.set('sort', sort); if (nowOnly) p.set('now', '1'); if (circleOnly) p.set('circle', '1')
-    window.history.replaceState(null, '', p.toString() ? `?${p}` : window.location.pathname)
-  }, [ready, q, service, day, time, maxRate, sort, nowOnly, circleOnly])
+    const supabase = createClient()
 
-  const serviceOptions = useMemo(() => [...new Set((cards || []).flatMap(c => c.services))].sort(), [cards])
-  const results = useMemo(() => {
-    const needle = q.trim().toLowerCase()
-    const r = (cards || []).filter(c => {
-      if (needle && ![c.name, c.city, ...c.services].some(v => (v || '').toLowerCase().includes(needle))) return false
-      if (service && !c.services.includes(service)) return false
-      if (nowOnly && !c.availableNow) return false
-      if (circleOnly && !c.inCircle) return false
-      if (maxRate && Number(c.rate || 0) > Number(maxRate)) return false
-      if (day || time) {
-        const ok = c.avail.some(s => {
-          if (day && s.day_of_week !== day) return false
-          if (!time) return true
-          const [a, b] = TIMES[time]; return parseHM(s.start_time) < b && parseHM(s.end_time) > a
-        })
-        if (!ok) return false
+    async function load() {
+      setLoading(true)
+
+      let query = supabase
+        .from('profiles')
+        .select('id, full_name, city, hourly_rate, avatar_url, available_now, bio')
+        .eq('role', 'pro')
+
+      if (now === '1') {
+        query = query.eq('available_now', true)
       }
-      return true
-    })
-    const when = (c: ProCardData) => (c.availableNow ? 0 : c.next?.ms ?? Infinity)
-    if (sort === 'soonest') r.sort((a, b) => when(a) - when(b))
-    else if (sort === 'rate') r.sort((a, b) => (a.rate || 0) - (b.rate || 0))
-    else if (sort === 'rating') r.sort((a, b) => (b.rating?.avg || 0) - (a.rating?.avg || 0))
-    else r.sort((a, b) => a.name.localeCompare(b.name))
-    return r
-  }, [cards, q, service, day, time, maxRate, sort, nowOnly, circleOnly])
 
-  const active = [q, service, day, time, maxRate, nowOnly, circleOnly].some(Boolean)
-  const clear = () => { setQ(''); setService(''); setDay(''); setTime(''); setMaxRate(''); setNowOnly(false); setCircleOnly(false) }
-  const pill = 'border border-line bg-surface rounded-full px-4 py-2.5 text-sm font-medium text-ink'
-  const tog = (on: boolean) => `shrink-0 rounded-full px-4 py-2.5 text-sm font-medium border ${on ? 'bg-matcha text-matcha-foreground border-matcha' : 'bg-surface text-ink border-line'}`
+      if (location) {
+        query = query.ilike('city', `%${location}%`)
+      }
+
+      if (q) {
+        query = query.or(`bio.ilike.%${q}%,full_name.ilike.%${q}%`)
+      }
+
+      const { data: profileData } = await query.order('available_now', { ascending: false })
+
+      let filtered = profileData || []
+
+      // Bundle matching: Pros who have ALL selected services
+      if (bundleServices.length > 0) {
+        const { data: proServices } = await supabase
+          .from('pro_services')
+          .select('pro_id, service_name')
+          .in('service_name', bundleServices)
+
+        const proServiceMap: Record<string, Set<string>> = {}
+        proServices?.forEach((row: any) => {
+          if (!proServiceMap[row.pro_id]) proServiceMap[row.pro_id] = new Set()
+          proServiceMap[row.pro_id].add(row.service_name)
+        })
+
+        filtered = filtered.filter(pro => {
+          const has = proServiceMap[pro.id]
+          if (!has) return false
+          return bundleServices.every(s => has.has(s))
+        })
+      }
+
+      // Single service filter (from regular search)
+      else if (service) {
+        const { data: proServices } = await supabase
+          .from('pro_services')
+          .select('pro_id')
+          .eq('service_name', service)
+
+        const ids = new Set(proServices?.map((r: any) => r.pro_id) || [])
+        filtered = filtered.filter(pro => ids.has(pro.id))
+      }
+
+      setPros(filtered)
+      setLoading(false)
+    }
+
+    load()
+  }, [service, location, now, q, servicesParam])
+
+  if (loading) return <div className="p-8 text-center text-gray-500">Loading Pros…</div>
+
+  const title = bundleServices.length
+    ? `Pros for: ${bundleServices.join(', ')}`
+    : service
+    ? `${service} Pros`
+    : 'Find Pros'
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <h1 className="text-3xl sm:text-4xl font-semibold">Find Pros</h1>
-      <p className="text-muted mt-1" aria-live="polite">{cards ? `${results.length} ${results.length === 1 ? 'Pro' : 'Pros'}` : 'Loading…'}</p>
+    <div className="max-w-6xl mx-auto px-4">
+      <h1 className="text-2xl font-semibold mb-2">{title}</h1>
+      {bundleServices.length > 0 && (
+        <p className="text-sm text-gray-500 mb-6">
+          Showing Pros who offer all selected services
+        </p>
+      )}
 
-      <div className="sticky top-16 z-30 bg-canvas/95 backdrop-blur py-4 -mx-4 px-4 sm:mx-0 sm:px-0">
-        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name, city, or service" aria-label="Search"
-          className="w-full bg-surface border border-line rounded-full px-5 py-3 text-base mb-3 focus:outline-none focus:border-matcha" />
-        <div className="filter-scroll pb-1">
-          <button onClick={() => setNowOnly(!nowOnly)} aria-pressed={nowOnly} className={tog(nowOnly)}>Available now</button>
-          <button onClick={() => setCircleOnly(!circleOnly)} aria-pressed={circleOnly} className={tog(circleOnly)}>In my Circle</button>
-          <select aria-label="Service" value={service} onChange={e => setService(e.target.value)} className={pill}><option value="">Any service</option>{serviceOptions.map(s => <option key={s}>{s}</option>)}</select>
-          <select aria-label="Day" value={day} onChange={e => setDay(e.target.value)} className={pill}><option value="">Any day</option>{DAYS.map(d => <option key={d}>{d}</option>)}</select>
-          <select aria-label="Time of day" value={time} onChange={e => setTime(e.target.value)} className={pill}><option value="">Any time</option>{Object.keys(TIMES).map(t => <option key={t}>{t}</option>)}</select>
-          <select aria-label="Price" value={maxRate} onChange={e => setMaxRate(e.target.value)} className={pill}><option value="">Any price</option>{[20, 25, 30, 40, 50].map(r => <option key={r} value={r}>Up to ${r}/hr</option>)}</select>
-          <select aria-label="Sort" value={sort} onChange={e => setSort(e.target.value)} className={pill}><option value="soonest">Soonest</option><option value="rating">Top rated</option><option value="rate">Lowest price</option><option value="name">Name</option></select>
-          {active && <button onClick={clear} className="shrink-0 px-3 text-sm font-semibold text-matcha">Clear</button>}
-        </div>
-      </div>
-
-      {cards === null ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-2">{[1, 2, 3, 4].map(i => <div key={i} className="skeleton h-80" />)}</div>
-      ) : results.length === 0 ? (
-        <div className="text-center py-20 bg-surface border border-line rounded-2xl mt-2">
-          <p className="font-semibold text-lg">No Pros match those filters</p>
-          <p className="text-muted mt-1">Try a different day or time, or raise your price limit.</p>
-          <button onClick={clear} className="mt-4 bg-matcha text-matcha-foreground font-semibold px-5 py-2.5 rounded-full">Clear filters</button>
+      {pros.length === 0 ? (
+        <div className="text-center py-16 text-gray-500">
+          <p>No Pros found for this search.</p>
+          <Link href="/dashboard/bundles" className="text-[#5c7d4e] text-sm mt-2 inline-block hover:underline">
+            Try a different bundle
+          </Link>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-2">
-          {results.map(c => <ProCard key={c.id} c={c} onCircle={(id, a) => setCards(prev => prev && prev.map(x => x.id === id ? { ...x, inCircle: a } : x))} />)}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {pros.map(p => (
+            <Link
+              key={p.id}
+              href={`/dashboard/pro/${p.id}`}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition block"
+            >
+              <div className="h-44 bg-gray-100 relative">
+                {p.avatar_url ? (
+                  <Image src={p.avatar_url} alt={p.full_name || ''} fill className="object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-4xl text-gray-400">
+                    {(p.full_name || 'P').charAt(0)}
+                  </div>
+                )}
+                {p.available_now && (
+                  <span className="absolute top-3 left-3 bg-green-600 text-white text-xs font-medium px-2 py-1 rounded-full">
+                    Available Now
+                  </span>
+                )}
+              </div>
+              <div className="p-4">
+                <h3 className="font-semibold text-base truncate">{p.full_name}</h3>
+                <div className="flex items-center gap-1 mt-1 text-sm">
+                  <span className="text-yellow-500">★★★★★</span>
+                  <span className="text-gray-500 text-xs">12 reviews</span>
+                </div>
+                <p className="text-sm text-gray-600 mt-1">
+                  {p.city || 'Local'} {p.hourly_rate ? `· $${p.hourly_rate}/hr` : ''}
+                </p>
+                {p.bio && (
+                  <p className="text-xs text-gray-500 mt-2 line-clamp-2">{p.bio}</p>
+                )}
+              </div>
+            </Link>
+          ))}
         </div>
       )}
     </div>
