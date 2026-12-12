@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -22,6 +22,7 @@ export default function DashboardPage() {
   const [tellUs, setTellUs] = useState('')
   const [parsing, setParsing] = useState(false)
 
+  const dateInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -110,6 +111,12 @@ export default function DashboardPage() {
     }
   }
 
+  function openCalendar() {
+    dateInputRef.current?.showPicker?.()
+    dateInputRef.current?.focus()
+    dateInputRef.current?.click()
+  }
+
   const displayDate = new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric'
@@ -142,15 +149,22 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center justify-center gap-3 w-full max-w-5xl">
               <div className="relative">
                 <input
+                  ref={dateInputRef}
                   type="date"
                   value={date}
                   onChange={e => setDate(e.target.value)}
-                  className="absolute opacity-0 w-full h-full cursor-pointer"
+                  className="absolute opacity-0 pointer-events-none w-0 h-0"
                 />
-                <div className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex items-center gap-2 bg-white min-w-[130px]">
-                  <span>📅</span>
+                <button
+                  type="button"
+                  onClick={openCalendar}
+                  className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex items-center gap-2 bg-white min-w-[130px] hover:bg-gray-50"
+                >
+                  <svg className="w-4 h-4 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
                   <span>{displayDate}</span>
-                </div>
+                </button>
               </div>
 
               <select
