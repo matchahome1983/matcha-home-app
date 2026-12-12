@@ -92,9 +92,36 @@ export default function SettingsPage() {
           Choose how Matcha Home looks.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => changeTheme('light')} className={`px-5 py-2 rounded-full text-sm font-medium ${theme === 'light' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}>Light</button>
-          <button onClick={() => changeTheme('dark')} className={`px-5 py-2 rounded-full text-sm font-medium ${theme === 'dark' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}>Dark</button>
-          <button onClick={() => changeTheme('system')} className={`px-5 py-2 rounded-full text-sm font-medium ${theme === 'system' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}>Match my device</button>
+          <button
+            onClick={() => changeTheme('light')}
+            className={`px-5 py-2 rounded-full text-sm font-medium ${
+              theme === 'light'
+                ? 'bg-[#5c7d4e] text-white'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
+            }`}
+          >
+            Light
+          </button>
+          <button
+            onClick={() => changeTheme('dark')}
+            className={`px-5 py-2 rounded-full text-sm font-medium ${
+              theme === 'dark'
+                ? 'bg-[#5c7d4e] text-white'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
+            }`}
+          >
+            Dark
+          </button>
+          <button
+            onClick={() => changeTheme('system')}
+            className={`px-5 py-2 rounded-full text-sm font-medium ${
+              theme === 'system'
+                ? 'bg-[#5c7d4e] text-white'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
+            }`}
+          >
+            Match my device
+          </button>
         </div>
       </div>
 
@@ -122,14 +149,35 @@ export default function SettingsPage() {
         <div className="mt-5 flex flex-wrap gap-3">
           {isPro ? (
             <>
-              <Link href="/dashboard/availability" className="text-sm text-[#5c7d4e] font-medium hover:underline">Update availability →</Link>
-              <Link href="/dashboard/settings/profile" className="text-sm text-[#5c7d4e] font-medium hover:underline">Edit profile →</Link>
+              <Link href="/dashboard/availability" className="text-sm text-[#5c7d4e] font-medium hover:underline">
+                Update availability →
+              </Link>
+              <Link href="/dashboard/jobs/new" className="text-sm text-[#5c7d4e] font-medium hover:underline">
+                Create an offer →
+              </Link>
             </>
           ) : (
-            <Link href="/dashboard/jobs/new" className="text-sm text-[#5c7d4e] font-medium hover:underline">Create an ad →</Link>
+            <Link href="/dashboard/jobs/new" className="text-sm text-[#5c7d4e] font-medium hover:underline">
+              Create an ad →
+            </Link>
           )}
         </div>
       </div>
+
+      {isPro && (
+        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 mb-6">
+          <h2 className="text-xl font-semibold mb-1">Create an offer</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+            Let families know what you’re available for right now.
+          </p>
+          <Link
+            href="/dashboard/jobs/new"
+            className="inline-block bg-[#5c7d4e] text-white px-5 py-2.5 rounded-xl text-sm font-medium"
+          >
+            Post an offer
+          </Link>
+        </div>
+      )}
 
       {!isPro && (
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 mb-6">

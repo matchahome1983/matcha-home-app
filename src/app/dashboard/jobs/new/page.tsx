@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 
 export default function NewJobPage() {
+  const [profile, setProfile] = useState<any>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [service, setService] = useState('Childcare')
@@ -13,6 +14,25 @@ export default function NewJobPage() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
 
+  useEffect(() => {
+    const supabase = createClient()
+    async function load() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        router.push('/login')
+        return
+      }
+      const { data } = await supabase
+        .from('profiles')
+        .select('role, city, full_name')
+        .eq('id', user.id)
+        .single()
+      setProfile(data)
+      if (data?.city) setLocation(data.city)
+    }
+    load()
+  }, [router])
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
@@ -20,43 +40,71 @@ export default function NewJobPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    await supabase.from('bookings').insert({
-      client_id: user.id,
-      status: 'pending',
-      notes: `${title}\n\n${description}`,
-      start_time: new Date().toISOString(),
-      family_notes: `Service: ${service} · Location: ${location} · ~${hours} hours`,
-    })
+    const isPro = profile?.role === 'pro'
+
+    if (isPro) {
+      // Pro posting availability / offer
+      await supabase.from('bookings').insert({
+        pro_id: user.id,
+        status: 'open',
+        notes: `${title}\n\n${description}`,
+        start_time: new Date().toISOString(),
+        family_notes: `Offering: ${service} · ${location} · ~${hours} hours`,
+      })
+    } else {
+      // Client posting a request
+      await supabase.from('bookings').insert({
+        client_id: user.id,
+        status: 'pending',
+        notes: `${title}\n\n${description}`,
+        start_time: new Date().toISOString(),
+        family_notes: `Need: ${service} · ${location} · ~${hours} hours`,
+      })
+    }
 
     setLoading(false)
-    router.push('/dashboard/bookings')
+    router.push(isPro ? '/dashboard/requests' : '/dashboard/bookings')
   }
+
+  if (!profile) return <div className="p-8 text-center text-gray-500">Loading…</div>
+
+  const isPro = profile.role === 'pro'
 
   return (
     <div className="max-w-xl mx-auto">
-      <h1 className="text-2xl font-semibold mb-6">Create an ad</h1>
+      <h1 className="text-2xl font-semibold mb-2">
+        {isPro ? 'Create an offer' : 'Create an ad'}
+      </h1>
+      <p className="text-sm text-gray-600 mb-6">
+        {isPro
+          ? 'Let families know what you’re available for.'
+          : 'Post what you need so Pros can reach out.'}
+      </p>
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium mb-1">Title</label>
           <input
             value={title}
             onChange={e => setTitle(e.target.value)}
-            placeholder="e.g. Help needed for aging parents"
+            placeholder={isPro ? 'e.g. Available for Parent Support this week' : 'e.g. Help needed for aging parents'}
             className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
             required
           />
         </div>
+
         <div>
           <label className="block text-sm font-medium mb-1">Description</label>
           <textarea
             value={description}
             onChange={e => setDescription(e.target.value)}
-            placeholder="Tell Pros what you need..."
+            placeholder={isPro ? 'Describe your experience and availability…' : 'Tell Pros what you need…'}
             rows={4}
             className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
             required
           />
         </div>
+
         <div>
           <label className="block text-sm font-medium mb-1">Service</label>
           <select
@@ -73,6 +121,7 @@ export default function NewJobPage() {
             <option>Party Help</option>
           </select>
         </div>
+
         <div>
           <label className="block text-sm font-medium mb-1">Location</label>
           <input
@@ -82,6 +131,7 @@ export default function NewJobPage() {
             className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
           />
         </div>
+
         <div>
           <label className="block text-sm font-medium mb-1">Estimated hours</label>
           <select
@@ -94,12 +144,13 @@ export default function NewJobPage() {
             ))}
           </select>
         </div>
+
         <button
           type="submit"
           disabled={loading}
           className="w-full bg-[#5c7d4e] text-white py-3 rounded-xl font-medium disabled:opacity-50"
         >
-          {loading ? 'Posting…' : 'Post ad'}
+          {loading ? 'Posting…' : isPro ? 'Post offer' : 'Post ad'}
         </button>
       </form>
     </div>
