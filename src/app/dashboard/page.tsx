@@ -9,6 +9,7 @@ import Image from 'next/image'
 export default function DashboardPage() {
   const [profile, setProfile] = useState<any>(null)
   const [pros, setPros] = useState<any[]>([])
+  const [activeBookings, setActiveBookings] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [circled, setCircled] = useState<Record<string, boolean>>({})
 
@@ -43,12 +44,22 @@ export default function DashboardPage() {
 
       const { data } = await supabase
         .from('profiles')
-        .select('id, full_name, city, hourly_rate, avatar_url, available_now')
+        .select('id, full_name, city, hourly_rate, avatar_url, available_now, years_experience, families_helped')
         .eq('role', 'pro')
         .order('available_now', { ascending: false })
         .limit(8)
 
       setPros(data || [])
+
+      const { data: bookings } = await supabase
+        .from('bookings')
+        .select('id, status, start_time, notes, pro_id')
+        .eq('client_id', user.id)
+        .in('status', ['pending', 'confirmed'])
+        .order('start_time', { ascending: true })
+        .limit(3)
+      setActiveBookings(bookings || [])
+
       setLoading(false)
     }
     load()
@@ -275,6 +286,28 @@ export default function DashboardPage() {
         ))}
       </div>
 
+      {!isPro && activeBookings.length > 0 && (
+        <div className="mb-8">
+          <h2 className="text-xl font-semibold mb-4">Your active requests</h2>
+          <div className="space-y-3">
+            {activeBookings.map(b => (
+              <div key={b.id} className="bg-white border border-gray-200 rounded-xl p-5 flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Booking request</p>
+                  <p className="text-sm text-gray-600 mt-1">
+                    {new Date(b.start_time).toLocaleString()} · {b.status}
+                  </p>
+                  {b.notes && <p className="text-sm text-gray-500 mt-1">{b.notes}</p>}
+                </div>
+                <Link href={`/dashboard/bookings/${b.id}`} className="text-sm text-[#5c7d4e] font-medium">
+                  View
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {!isPro && (
         <div className="flex justify-center mb-10">
           <Link
@@ -331,9 +364,12 @@ export default function DashboardPage() {
                   <p className="text-sm text-gray-600 mt-1">
                     {p.city || 'Local'} {p.hourly_rate ? `· $${p.hourly_rate}/hr` : ''}
                   </p>
-                  <p className="text-xs text-gray-500 mt-2 flex items-center gap-1">
-                    <span>📅</span> Booked 24 times
-                  </p>
+                  {p.years_experience && (
+                    <p className="text-xs text-gray-500 mt-1">{p.years_experience}+ years experience</p>
+                  )}
+                  {p.families_helped && (
+                    <p className="text-xs text-gray-500">Helped {p.families_helped} families</p>
+                  )}
                   <div className="flex flex-wrap gap-2 mt-3">
                     {['9:00 AM', '12:00 PM', '3:00 PM'].map(t => (
                       <span key={t} className="text-xs bg-[#5c7d4e] text-white px-3 py-1.5 rounded-full">
