@@ -51,10 +51,17 @@ export default function DashboardPage() {
 
   const isPro = profile.role === 'pro'
 
+  const quickFilters = [
+    { label: 'Available Now', value: 'now' },
+    { label: 'Parent Support', value: 'Parent Support' },
+    { label: 'Childcare', value: 'Childcare' },
+    { label: 'Household', value: 'Household' },
+  ]
+
   return (
     <div className="max-w-6xl mx-auto px-4">
-      {/* OpenTable-style search strip */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 mb-8">
+      {/* Search strip */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 mb-4">
         <div className="flex flex-col lg:flex-row gap-3">
           <input
             type="date"
@@ -79,7 +86,7 @@ export default function DashboardPage() {
           >
             <option value="">Any service</option>
             <option value="Childcare">Childcare</option>
-            <option value="Parent Support">Parent Support</option>
+            <option value="Parent Support">Parent Support (non-medical)</option>
             <option value="Household">Household</option>
             <option value="Errands">Errands</option>
           </select>
@@ -101,12 +108,25 @@ export default function DashboardPage() {
         <div className="mt-3">
           <input
             type="text"
-            placeholder="Tell us what you need (e.g. after-school childcare, light housekeeping…)"
+            placeholder="Tell us what you need (e.g. help with aging parents at home, after-school childcare…)"
             value={tellUs}
             onChange={e => setTellUs(e.target.value)}
             className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
           />
         </div>
+      </div>
+
+      {/* Quick filter chips */}
+      <div className="flex flex-wrap gap-2 mb-8">
+        {quickFilters.map(f => (
+          <Link
+            key={f.value}
+            href={`/dashboard/search?service=${f.value === 'now' ? '' : f.value}&now=${f.value === 'now' ? '1' : ''}`}
+            className="px-4 py-2 bg-[#f0f7ed] text-[#5c7d4e] rounded-full text-sm font-medium hover:bg-[#e0ead8]"
+          >
+            {f.label}
+          </Link>
+        ))}
       </div>
 
       {!isPro && (
