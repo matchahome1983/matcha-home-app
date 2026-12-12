@@ -143,7 +143,4 @@ export default function DashboardLayout({
     </div>
   )
 }
-Replace the entire contents of src/app/dashboard/layout.tsx with the code above.
-
-Make sure you already created the src/components/view-as-toggle.tsx file from the previous message. After you commit and push, the toggle will appear in the header for admin users, and the “Admin” link will show in the nav.
 
