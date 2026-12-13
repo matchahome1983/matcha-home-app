@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -17,7 +17,7 @@ const PREFERENCES = [
   'College educated',
 ]
 
-export default function SearchPage() {
+function SearchContent() {
   const searchParams = useSearchParams()
   const [pros, setPros] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -123,5 +123,13 @@ export default function SearchPage() {
         <p className="text-center text-gray-500 py-12">No Pros match these filters.</p>
       )}
     </div>
+  )
+}
+
+export default function SearchPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center">Loading search…</div>}>
+      <SearchContent />
+    </Suspense>
   )
 }
