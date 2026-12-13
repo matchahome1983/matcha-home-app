@@ -123,7 +123,6 @@ export default async function ProProfilePage({ params }: { params: Promise<{ id:
         <AvailabilityCalendar
           proId={pro.id}
           availability={availability || []}
-          availableNow={pro.available_now}
         />
       </div>
 
