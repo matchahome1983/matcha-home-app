@@ -63,7 +63,7 @@ export default function ReferralsPage() {
           />
           <button
             type="submit"
-            className="bg-[#7a9e6a] text-matcha-foreground px-5 py-2 rounded-lg text-sm hover:bg-matcha"
+            className="bg-matcha text-matcha-foreground px-5 py-2 rounded-lg text-sm hover:bg-matcha"
           >
             Refer
           </button>

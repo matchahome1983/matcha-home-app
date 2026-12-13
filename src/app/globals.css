@@ -1,14 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap');
-
-body {
-  font-family: 'DM Sans', sans-serif;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'Fraunces', serif;
-  font-weight: 600;
-}
 @import "tailwindcss";
+
+/* "dark:" classes follow the same switch as the rest of the app */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* ===== Matcha Home design system (v3.2) =====
    One set of color names for the whole app. Every name used anywhere in the code is defined here. */
@@ -34,7 +27,7 @@ h1, h2, h3, h4, h5, h6 {
   --color-on-brand: var(--matcha-foreground);
 
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif; /* headings stay clean sans */
+  --font-serif: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif; /* headings use the same clean sans. To bring back a serif later, point this at another font. */
 }
 
 :root {
@@ -67,7 +60,7 @@ html[data-theme="dark"] {
 
 @layer base {
   html, body { background-color: var(--canvas); color: var(--ink); font-family: var(--font-sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { letter-spacing: -0.015em; }
+  h1, h2, h3, h4 { letter-spacing: -0.015em; font-weight: 600; }
   :focus-visible { outline: 3px solid var(--matcha); outline-offset: 2px; }
   button:not(:disabled), [role="button"], summary { cursor: pointer; }
   input, select, textarea { font: inherit; color: inherit; }
@@ -89,3 +82,15 @@ html[data-theme="dark"] .text-amber-800 { color: #e6c27a; }
 .skeleton { background: linear-gradient(90deg, var(--surface-subtle) 25%, var(--line) 50%, var(--surface-subtle) 75%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 1rem; }
 @keyframes sk { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* Dark-mode safety net for colors some pages still use directly */
+html[data-theme="dark"] .bg-green-600 { background-color: #2f6b45; }
+html[data-theme="dark"] .text-yellow-500, html[data-theme="dark"] .text-amber-500 { color: #e9b949; }
+html[data-theme="dark"] .bg-blue-50 { background-color: #1b2733; }
+html[data-theme="dark"] .text-blue-800, html[data-theme="dark"] .text-blue-700 { color: #9cc3e6; }
+html[data-theme="dark"] .bg-red-100 { background-color: #3a2321; }
+html[data-theme="dark"] .bg-amber-100, html[data-theme="dark"] .bg-yellow-100 { background-color: #3a2f1c; }
+html[data-theme="dark"] .text-amber-700, html[data-theme="dark"] .text-amber-900 { color: #e6c27a; }
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background-color: var(--surface); color: var(--ink); border-color: var(--line); }
+html[data-theme="dark"] ::placeholder { color: var(--muted); }
+html[data-theme="dark"] img.logo-invert { filter: none; }

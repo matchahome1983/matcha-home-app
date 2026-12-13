@@ -143,9 +143,11 @@ export function openSlotsForDate(
 // ---- "Book now" arrival estimate -----------------------------------------
 export function getCoords(p: any): Coords | null {
   if (!p) return null
-  const lat = Number(p.lat ?? p.latitude)
-  const lng = Number(p.lng ?? p.lon ?? p.longitude)
-  return Number.isFinite(lat) && Number.isFinite(lng) && (p.lat ?? p.latitude) != null ? { lat, lng } : null
+  const rawLat = p.lat ?? p.latitude ?? p.approx_lat
+  const rawLng = p.lng ?? p.lon ?? p.longitude ?? p.approx_lng
+  if (rawLat == null || rawLng == null) return null
+  const lat = Number(rawLat), lng = Number(rawLng)
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null
 }
 
 function miles(a: Coords, b: Coords) {
@@ -203,4 +205,47 @@ export function nextOpening(av: AvailabilitySlot[], busy: Busy[], nowMs: number,
     if (s.length) return { ymd, ms: s[0] }
   }
   return null
+}
+
+const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const SHORT: Record<string, string> = { Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu', Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun' }
+
+/** Hours for each weekday that has any, for example { Monday: "9:00 AM–12:00 PM, 5:00 PM–9:00 PM" }. */
+export function hoursByDay(av: AvailabilitySlot[]) {
+  const out: [string, string][] = []
+  for (const d of WEEK) {
+    const w = av.filter(a => a.day_of_week === d).sort((a, b) => parseHM(a.start_time) - parseHM(b.start_time))
+    if (w.length) out.push([d, w.map(x => `${formatMinutes(parseHM(x.start_time))}–${formatMinutes(parseHM(x.end_time))}`).join(', ')])
+  }
+  return out
+}
+
+/** One short line, such as "Mon–Fri 9:00 AM–5:00 PM · Sat 10:00 AM–2:00 PM". */
+export function summarizeAvailability(av: AvailabilitySlot[]) {
+  const rows = hoursByDay(av)
+  if (!rows.length) return 'No set hours yet'
+  const runs: { from: string; to: string; text: string }[] = []
+  for (const [d, text] of rows) {
+    const last = runs[runs.length - 1]
+    if (last && last.text === text && WEEK.indexOf(d) === WEEK.indexOf(last.to) + 1) last.to = d
+    else runs.push({ from: d, to: d, text })
+  }
+  return runs.map(r => `${r.from === r.to ? SHORT[r.from] : `${SHORT[r.from]}–${SHORT[r.to]}`} ${r.text}`).join(' · ')
+}
+
+/** Up to `max` start times for one day, spread across EACH set of hours (not just the first one). */
+export function pickSlotsPerWindow(slots: number[], max = 4) {
+  if (!slots.length) return []
+  const clusters: number[][] = [[slots[0]]]
+  for (let i = 1; i < slots.length; i++) {
+    if (slots[i] - slots[i - 1] > STEP_MIN * 60000) clusters.push([slots[i]])
+    else clusters[clusters.length - 1].push(slots[i])
+  }
+  const picks = clusters.map(c => c[0])
+  for (let k = 2; picks.length < max; k += 2) {
+    let added = false
+    for (const c of clusters) { if (c[k] != null && picks.length < max) { picks.push(c[k]); added = true } }
+    if (!added) break
+  }
+  return picks.sort((a, b) => a - b).slice(0, Math.max(max, clusters.length))
 }

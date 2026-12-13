@@ -59,15 +59,15 @@ export default function AdminUsersPage() {
           <Link
             key={u.id}
             href={`/dashboard/admin/users/${u.id}`}
-            className="block bg-white border rounded-xl p-4 hover:border-[#5c7d4e] transition"
+            className="block bg-surface border rounded-xl p-4 hover:border-matcha transition"
           >
             <div className="flex justify-between items-center">
               <div>
                 <p className="font-medium">{u.full_name || 'Unnamed'}</p>
-                <p className="text-sm text-gray-500">{u.email}</p>
+                <p className="text-sm text-muted">{u.email}</p>
               </div>
               <div className="text-right text-sm">
-                <span className="capitalize px-2 py-1 rounded-full bg-gray-100">{u.role}</span>
+                <span className="capitalize px-2 py-1 rounded-full bg-surface-subtle">{u.role}</span>
                 {u.available_now && <span className="ml-2 text-green-600">Available now</span>}
               </div>
             </div>

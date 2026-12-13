@@ -113,7 +113,7 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
             />
           </a>
           <div className="bg-surface rounded-3xl p-6 sm:p-8 shadow-sm border border-line">
-            <div role="tablist" className="grid grid-cols-2 bg-[#f4f1ea] rounded-xl p-1 mb-6">
+            <div role="tablist" className="grid grid-cols-2 bg-surface-subtle rounded-xl p-1 mb-6">
               {(['login', 'signup'] as const).map(m => (
                 <button key={m} role="tab" aria-selected={mode === m} type="button" onClick={() => { setMode(m); setError(''); setNotice('') }}
                   className={`py-2.5 rounded-lg text-sm font-medium ${mode === m ? 'bg-surface shadow-sm text-ink' : 'text-muted'}`}>

@@ -24,7 +24,7 @@ export default function RespondButtons({ bookingId }: { bookingId: string }) {
       <button
         onClick={() => respond('accepted')}
         disabled={loading}
-        className="bg-[#7a9e6a] text-matcha-foreground px-4 py-2 rounded-lg text-sm hover:bg-matcha disabled:opacity-50"
+        className="bg-matcha text-matcha-foreground px-4 py-2 rounded-lg text-sm hover:bg-matcha disabled:opacity-50"
       >
         Accept
       </button>

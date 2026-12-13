@@ -282,3 +282,22 @@ export function PauseCard() {
     </div>
   )
 }
+// Email notifications on or off (the emails themselves are sent by the send-notification-email function)
+export function NotificationPrefsCard() {
+  const [on, setOn] = useState(true)
+  const [saved, setSaved] = useState(false)
+  useEffect(() => { me().then(({ profile }) => { if (profile && profile.email_notifications === false) setOn(false) }) }, [])
+  async function toggle(v: boolean) {
+    setOn(v); setSaved(false)
+    const { supabase, profile } = await me()
+    if (profile) { await supabase.from('profiles').update({ email_notifications: v }).eq('id', profile.id); setSaved(true) }
+  }
+  return (
+    <div className={card}>
+      <h2 className="font-semibold mb-1">Email notifications</h2>
+      <p className="text-sm text-muted mb-4">Get an email when you have a new request, a confirmation, a message about a booking, or an arrival update.</p>
+      <label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" checked={on} onChange={e => toggle(e.target.checked)} className="w-4 h-4" />Send me emails</label>
+      {saved && <p role="status" className="text-xs text-muted mt-2">Saved.</p>}
+    </div>
+  )
+}

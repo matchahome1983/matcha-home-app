@@ -1,16 +1,29 @@
 import { isHidden } from '@/lib/plans'
-import { Busy, nextOpening, openSlotsForDate, addDays, ymdInTz } from '@/lib/scheduling'
+import {
+  Busy, addDays, nextOpening, openSlotsForDate, pickSlotsPerWindow, summarizeAvailability, ymdInTz, zonedToMs,
+} from '@/lib/scheduling'
 
 export type ProCardData = {
   id: string; name: string; city: string; rate: number | null; avatar: string | null; availableNow: boolean
-  services: string[]; avail: { day_of_week: string; start_time: string; end_time: string }[]
-  slots: number[]; next: { ymd: string; ms: number } | null
-  rating: { avg: number; count: number } | null; booked: number; inCircle: boolean
+  services: string[]; avail: { day_of_week: string; start_time: string; end_time: string }[]; busy: Busy[]
+  slots: number[]; hours: string; next: { ymd: string; ms: number } | null
+  rating: { avg: number; count: number } | null; booked: number; inCircle: boolean; badges: string[]
+  years: number | null; families: number | null; prefs: string[]
 }
 
 const one = (x: any) => (Array.isArray(x) ? x[0] : x)
+const BADGES: Record<string, string> = { id: 'ID verified', background: 'Background checked', livescan: 'LiveScan', cpr: 'CPR certified', references: 'References checked' }
 
-/** Loads Pros with everything a result card needs: services, next open times, rating, how often booked, Circle state. */
+async function loadServices(supabase: any, ids: string[]) {
+  // Works whether your table stores the name directly (service_name) or links to a services table.
+  for (const sel of ['pro_id, service_name, services(name)', 'pro_id, services(name)', 'pro_id, service_name']) {
+    const { data, error } = await supabase.from('pro_services').select(sel).in('pro_id', ids)
+    if (!error) return data || []
+  }
+  return []
+}
+
+/** Loads Pros with real data: services, bookable times, rating, how often booked, Circle state and verification badges. */
 export async function loadProCards(supabase: any, opts: { availableNow?: boolean; ids?: string[]; limit?: number } = {}): Promise<ProCardData[]> {
   const { data: { user } } = await supabase.auth.getUser()
   let q = supabase.from('profiles').select('*').eq('role', 'pro')
@@ -26,18 +39,20 @@ export async function loadProCards(supabase: any, opts: { availableNow?: boolean
 
   const nowMs = Date.now()
   const safe = async (f: () => PromiseLike<any>) => { try { const r = await f(); return r?.error ? [] : r?.data || [] } catch { return [] } }
-  const [ps, av, busyRows, rat, cnt, cm] = await Promise.all([
-    safe(() => supabase.from('pro_services').select('pro_id, services(name)').in('pro_id', ids)),
+  const [ps, av, busyRows, rat, cnt, ver, cm] = await Promise.all([
+    loadServices(supabase, ids),
     safe(() => supabase.from('availability').select('pro_id, day_of_week, start_time, end_time').in('pro_id', ids)),
     safe(() => supabase.rpc('get_busy_times_for_pros', { p_pro_ids: ids, p_from: new Date(nowMs - 86400000).toISOString(), p_to: new Date(nowMs + 16 * 86400000).toISOString() })),
     safe(() => supabase.rpc('pro_rating_stats', { p_pro_ids: ids })),
     safe(() => supabase.rpc('pro_booking_counts', { p_pro_ids: ids })),
+    safe(() => supabase.rpc('pro_verifications', { p_pro_ids: ids })),
     user ? safe(() => supabase.from('circle_members').select('pro_id').eq('client_id', user.id)) : Promise.resolve([]),
   ])
-  const by = <T,>(rows: any[], f: (r: any) => T) => { const m: Record<string, T[]> = {}; rows.forEach(r => { (m[r.pro_id] ||= []).push(f(r)) }); return m }
-  const svc = by(ps, r => one(r.services)?.name as string)
-  const avail = by(av, r => r)
-  const busy = by(busyRows, r => ({ start: r.start_time, end: r.end_time }) as Busy)
+  const group = (rows: any[], f: (r: any) => any) => { const m: Record<string, any[]> = {}; rows.forEach(r => { const v = f(r); if (v != null) (m[r.pro_id] ||= []).push(v) }); return m }
+  const svc = group(ps, r => r.service_name || one(r.services)?.name)
+  const avail = group(av, r => r)
+  const busy = group(busyRows, r => ({ start: r.start_time, end: r.end_time }) as Busy)
+  const badges = group(ver, r => BADGES[r.kind])
   const rm = Object.fromEntries(rat.map((r: any) => [r.pro_id, r]))
   const cc = Object.fromEntries(cnt.map((r: any) => [r.pro_id, r.n]))
   const circ = new Set(cm.map((r: any) => r.pro_id))
@@ -45,17 +60,23 @@ export async function loadProCards(supabase: any, opts: { availableNow?: boolean
 
   return list.map((p: any): ProCardData => {
     const a = avail[p.id] || [], b = busy[p.id] || []
-    const slots: number[] = []
-    for (let i = 0; i <= 7 && slots.length < 3; i++) {
-      const day = openSlotsForDate(addDays(today, i), a, b, 120, nowMs)
-      for (const ms of day) { if (slots.length < 3) slots.push(ms) }
-      if (slots.length) break // show times from the first day with openings, like a table-booking site
-    }
+    let slots: number[] = []
+    for (let i = 0; i <= 7 && !slots.length; i++) slots = pickSlotsPerWindow(openSlotsForDate(addDays(today, i), a, b, 120, nowMs), 4)
     return {
       id: p.id, name: p.full_name || 'Pro', city: p.city || '', rate: p.hourly_rate ?? null, avatar: p.avatar_url || null,
-      availableNow: !!p.available_now, services: (svc[p.id] || []).filter(Boolean), avail: a, slots,
-      next: nextOpening(a, b, nowMs), rating: rm[p.id] && rm[p.id].n > 0 ? { avg: Number(rm[p.id].avg_rating), count: rm[p.id].n } : null,
-      booked: cc[p.id] || 0, inCircle: circ.has(p.id),
+      availableNow: !!p.available_now, services: [...new Set<string>(svc[p.id] || [])], avail: a, busy: b, slots,
+      hours: summarizeAvailability(a), next: nextOpening(a, b, nowMs),
+      rating: rm[p.id] && rm[p.id].n > 0 ? { avg: Number(rm[p.id].avg_rating), count: rm[p.id].n } : null,
+      booked: cc[p.id] || 0, inCircle: circ.has(p.id), badges: [...new Set<string>(badges[p.id] || [])],
+      years: p.years_experience ?? null, families: p.families_helped ?? null, prefs: Array.isArray(p.preferences) ? p.preferences : [],
     }
   })
+}
+
+/** Open start times on a chosen day, closest to the time the family asked for. */
+export function slotsNear(c: ProCardData, ymd: string, durationMin: number, aroundMin: number, max = 4) {
+  const open = openSlotsForDate(ymd, c.avail, c.busy, durationMin, Date.now())
+  if (!open.length) return []
+  const target = zonedToMs(ymd, aroundMin)
+  return [...open].sort((x, y) => Math.abs(x - target) - Math.abs(y - target)).slice(0, max).sort((x, y) => x - y)
 }

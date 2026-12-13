@@ -3,14 +3,17 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import CircleHeart from '@/components/circle-heart'
-import { IconPin, IconStar } from '@/components/icons'
+import { IconClock, IconPin, IconStar } from '@/components/icons'
 import { ProCardData } from '@/lib/pro-data'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
 
-// A result card in the style of a table-booking site: photo, rating, details, and bookable times.
-export default function ProCard({ c, className = '', onCircle }: { c: ProCardData; className?: string; onCircle?: (id: string, added: boolean) => void }) {
+type Props = { c: ProCardData; className?: string; slots?: number[]; duration?: number; people?: string; onCircle?: (id: string, added: boolean) => void }
+
+// A Pro result card: photo, rating, details, and real bookable times (each time opens booking).
+export default function ProCard({ c, className = '', slots, duration, people, onCircle }: Props) {
+  const times = slots ?? c.slots
   const today = ymdInTz(Date.now())
-  const day = c.slots[0] ? dayLabel(ymdInTz(c.slots[0]), today) : ''
+  const qs = (ms: number) => `?slot=${ms}${duration ? `&duration=${duration}` : ''}${people ? `&people=${people}` : ''}`
   return (
     <article className={`bg-surface border border-line rounded-2xl overflow-hidden flex flex-col hover:shadow-md transition-shadow ${className}`}>
       <Link href={`/dashboard/pro/${c.id}`} className="block" aria-label={`View ${c.name}`}>
@@ -34,15 +37,16 @@ export default function ProCard({ c, className = '', onCircle }: { c: ProCardDat
           {c.services.slice(0, 2).join(' · ') || 'Home help'}{c.rate ? ` · $${c.rate}/hr` : ''}
           {c.city && <span className="inline-flex items-center gap-0.5"><IconPin className="w-3.5 h-3.5" />{c.city}</span>}
         </p>
+        {(c.years || c.families) ? <p className="text-xs text-muted">{c.years ? `${c.years}+ yrs experience` : ''}{c.years && c.families ? ' · ' : ''}{c.families ? `Helped ${c.families} families` : ''}</p> : null}
+        {c.badges.length > 0 && <div className="flex flex-wrap gap-1.5">{c.badges.slice(0, 3).map(b => <span key={b} className="text-[11px] font-medium bg-sage-soft text-matcha px-2 py-0.5 rounded-full">✓ {b}</span>)}</div>}
+        <p className="text-xs text-muted flex items-start gap-1.5"><IconClock className="w-3.5 h-3.5 mt-0.5 shrink-0" /><span>{c.hours}</span></p>
         {c.booked > 0 && <p className="text-sm text-ink">Booked {c.booked} time{c.booked > 1 ? 's' : ''} this week</p>}
         <div className="mt-auto pt-3">
-          {c.slots.length ? (
+          {times.length ? (
             <>
-              <p className="text-xs text-muted mb-1.5">{day}</p>
+              <p className="text-xs text-muted mb-1.5">{dayLabel(ymdInTz(times[0]), today)}</p>
               <div className="flex flex-wrap gap-2">
-                {c.slots.map(ms => (
-                  <Link key={ms} href={`/dashboard/pro/${c.id}?slot=${ms}`} className="bg-matcha hover:bg-matcha-strong text-matcha-foreground text-sm font-semibold px-3.5 py-2 rounded-lg">{formatTimeMs(ms)}</Link>
-                ))}
+                {times.map(ms => <Link key={ms} href={`/dashboard/pro/${c.id}${qs(ms)}`} className="bg-matcha hover:bg-matcha-strong text-matcha-foreground text-sm font-semibold px-3.5 py-2 rounded-lg">{formatTimeMs(ms)}</Link>)}
               </div>
             </>
           ) : <Link href={`/dashboard/pro/${c.id}`} className="text-sm font-semibold text-matcha hover:underline">See availability</Link>}

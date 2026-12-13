@@ -112,7 +112,7 @@ function MessagesContent() {
                 const mine = m.sender_id === me?.id
                 return (
                   <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${mine ? 'bg-matcha text-matcha-foreground' : 'bg-[#f4f1ea] text-ink'}`}>
+                    <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${mine ? 'bg-matcha text-matcha-foreground' : 'bg-surface-subtle text-ink'}`}>
                       <p className="whitespace-pre-wrap break-words">{m.content}</p>
                       {m.booking_id && <Link href={`/dashboard/bookings/${m.booking_id}`} className={`block text-xs underline mt-1 ${mine ? 'text-white/80' : 'text-matcha'}`}>View booking</Link>}
                     </div>

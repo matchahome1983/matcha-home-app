@@ -1,400 +1,212 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
+import { ChevronRight, Plus, Ticket, Users } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 
-export default function DashboardPage() {
-  const [profile, setProfile] = useState<any>(null)
-  const [pros, setPros] = useState<any[]>([])
-  const [activeBookings, setActiveBookings] = useState<any[]>([])
+export default function NeighborsPage() {
+  const supabase = createClient()
+  const [circles, setCircles] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [circled, setCircled] = useState<Record<string, boolean>>({})
+  const [name, setName] = useState('')
+  const [area, setArea] = useState('')
+  const [code, setCode] = useState('')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const [tab, setTab] = useState<'search' | 'describe'>('search')
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0])
-  const [time, setTime] = useState('9:00 AM')
-  const [duration, setDuration] = useState('3')
-  const [service, setService] = useState('')
-  const [people, setPeople] = useState('2')
-  const [location, setLocation] = useState('Granite Bay')
-  const [tellUs, setTellUs] = useState('')
-  const [parsing, setParsing] = useState(false)
-
-  const dateInputRef = useRef<HTMLInputElement>(null)
-  const router = useRouter()
+  async function load() {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return
+    const { data } = await supabase
+      .from('neighbor_circle_members')
+      .select('role, neighbor_circles(id, name, area_label)')
+      .eq('user_id', user.id)
+    setCircles(
+      (data || [])
+        .map((r: any) => ({
+          role: r.role,
+          ...(Array.isArray(r.neighbor_circles)
+            ? r.neighbor_circles[0]
+            : r.neighbor_circles),
+        }))
+        .filter((c: any) => c.id)
+    )
+    setLoading(false)
+  }
 
   useEffect(() => {
-    const supabase = createClient()
-    async function load() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        router.push('/login')
-        return
-      }
-
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .single()
-      setProfile(profileData)
-
-      const { data } = await supabase
-        .from('profiles')
-        .select('id, full_name, city, hourly_rate, avatar_url, available_now, years_experience, families_helped')
-        .eq('role', 'pro')
-        .order('available_now', { ascending: false })
-        .limit(8)
-
-      setPros(data || [])
-
-      const { data: bookings } = await supabase
-        .from('bookings')
-        .select('id, status, start_time, notes, pro_id')
-        .eq('client_id', user.id)
-        .in('status', ['pending', 'confirmed'])
-        .order('start_time', { ascending: true })
-        .limit(3)
-      setActiveBookings(bookings || [])
-
-      setLoading(false)
-    }
     load()
-  }, [router])
+    const j = new URLSearchParams(window.location.search).get('join')
+    if (j) setCode(j.toUpperCase())
+  }, [])
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading…</div>
-  if (!profile) return null
-
-  const isPro = profile.role === 'pro'
-  const showPeople = service === 'Childcare'
-
-  const quickFilters = [
-    { label: 'Available Now', value: 'now' },
-    { label: 'Parent Support', value: 'Parent Support' },
-    { label: 'Childcare', value: 'Childcare' },
-    { label: 'Laundry & Dishes', value: 'Laundry & Dishes' },
-    { label: 'Simple Meal Prep', value: 'Simple Meal Prep' },
-    { label: 'Errands', value: 'Errands' },
-    { label: 'Party Help', value: 'Party Help' },
-  ]
-
-  async function toggleCircle(proId: string, e: React.MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    const currentlyCircled = circled[proId]
-    setCircled(prev => ({ ...prev, [proId]: !currentlyCircled }))
-
-    if (currentlyCircled) {
-      await supabase.from('circle_members').delete().eq('client_id', user.id).eq('pro_id', proId)
-    } else {
-      await supabase.from('circle_members').insert({ client_id: user.id, pro_id: proId })
+  async function create() {
+    setBusy(true)
+    setMsg('')
+    const { data, error } = await supabase.rpc('create_neighbor_circle', {
+      p_name: name,
+      p_area: area,
+    })
+    setBusy(false)
+    if (error || !data) setMsg('Could not create the circle. Please try again.')
+    else if (data === 'limit') setMsg('You can create up to 5 circles.')
+    else {
+      setName('')
+      setArea('')
+      setMsg('Circle created. Open it to invite neighbors.')
+      load()
     }
   }
 
-  async function handleDescribe() {
-    if (!tellUs.trim()) return
-    setParsing(true)
-    try {
-      const res = await fetch('/api/parse-need', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: tellUs }),
-      })
-      const filters = await res.json()
-      const params = new URLSearchParams()
-      if (filters.service) params.set('service', filters.service)
-      if (filters.location) params.set('location', filters.location)
-      if (filters.people) params.set('people', String(filters.people))
-      if (filters.keywords?.length) params.set('q', filters.keywords.join(' '))
-      else params.set('q', tellUs)
-      router.push(`/dashboard/search?${params.toString()}`)
-    } catch {
-      router.push(`/dashboard/search?q=${encodeURIComponent(tellUs)}`)
-    } finally {
-      setParsing(false)
+  async function join() {
+    setBusy(true)
+    setMsg('')
+    const { data, error } = await supabase.rpc('join_neighbor_circle', {
+      p_code: code,
+    })
+    setBusy(false)
+    if (error || !data)
+      setMsg('That invite code was not found. Check it and try again.')
+    else {
+      setCode('')
+      setMsg('You joined the circle.')
+      load()
     }
   }
 
-  function openCalendar() {
-    dateInputRef.current?.showPicker?.()
-    dateInputRef.current?.focus()
-    dateInputRef.current?.click()
-  }
-
-  const displayDate = new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric'
-  })
+  const input =
+    'w-full h-11 border border-line bg-surface-subtle/60 focus:bg-surface rounded-2xl px-3.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-matcha/30 transition'
+  const btn =
+    'bg-matcha hover:opacity-95 text-matcha-foreground px-5 h-11 rounded-full text-sm font-semibold disabled:opacity-50 transition inline-flex items-center justify-center gap-2'
 
   return (
-    <div className="max-w-6xl mx-auto px-4">
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
-        <div className="flex justify-center gap-2 mb-6">
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-matcha">
+          <Users className="h-3.5 w-3.5" />
+          Neighborhood Trust
+        </span>
+        <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
+          Neighbors
+        </h1>
+        <p className="text-sm text-muted mt-1 leading-relaxed">
+          Private groups of nearby families. Share the Pros you trust and see
+          who your neighbors recommend. Only members see a circle.
+        </p>
+      </div>
+
+      {code && (
+        <div className="bg-sage-soft border border-matcha/30 rounded-3xl p-5">
+          <p className="font-semibold text-sm text-ink">
+            You’ve been invited to a circle
+          </p>
           <button
-            onClick={() => setTab('search')}
-            className={`px-5 py-2 rounded-full text-sm font-medium ${
-              tab === 'search' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 text-gray-700'
-            }`}
+            type="button"
+            onClick={join}
+            disabled={busy}
+            className={`${btn} mt-3`}
           >
-            Search
-          </button>
-          <button
-            onClick={() => setTab('describe')}
-            className={`px-5 py-2 rounded-full text-sm font-medium ${
-              tab === 'describe' ? 'bg-[#5c7d4e] text-white' : 'bg-gray-100 text-gray-700'
-            }`}
-          >
-            Describe in your own words
+            Join with code {code}
           </button>
         </div>
+      )}
 
-        {tab === 'search' ? (
-          <div className="flex flex-col items-center">
-            <div className="flex flex-wrap items-center justify-center gap-3 w-full max-w-5xl">
-              <div className="relative">
-                <input
-                  ref={dateInputRef}
-                  type="date"
-                  value={date}
-                  onChange={e => setDate(e.target.value)}
-                  className="absolute opacity-0 pointer-events-none w-0 h-0"
-                />
-                <button
-                  type="button"
-                  onClick={openCalendar}
-                  className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex items-center gap-2 bg-white min-w-[130px] hover:bg-gray-50"
-                >
-                  <svg className="w-4 h-4 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <span>{displayDate}</span>
-                </button>
-              </div>
-
-              <select
-                value={time}
-                onChange={e => setTime(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm"
-              >
-                <option>9:00 AM</option>
-                <option>10:00 AM</option>
-                <option>11:00 AM</option>
-                <option>12:00 PM</option>
-                <option>1:00 PM</option>
-                <option>2:00 PM</option>
-                <option>3:00 PM</option>
-                <option>4:00 PM</option>
-                <option>5:00 PM</option>
-                <option>6:00 PM</option>
-                <option>7:00 PM</option>
-              </select>
-
-              <select
-                value={duration}
-                onChange={e => setDuration(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm"
-              >
-                {[1,2,3,4,5,6,7,8,9].map(h => (
-                  <option key={h} value={h}>{h} {h === 1 ? 'hour' : 'hours'}</option>
-                ))}
-              </select>
-
-              {showPeople && (
-                <select
-                  value={people}
-                  onChange={e => setPeople(e.target.value)}
-                  className="border border-gray-300 rounded-xl px-4 py-3 text-sm"
-                >
-                  <option value="1">1 person</option>
-                  <option value="2">2 people</option>
-                  <option value="3">3 people</option>
-                  <option value="4+">4+ people</option>
-                </select>
-              )}
-
-              <select
-                value={service}
-                onChange={e => setService(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm"
-              >
-                <option value="">Any service</option>
-                <option value="Childcare">Childcare</option>
-                <option value="Parent Support">Parent Support</option>
-                <option value="House Refresh">House Refresh</option>
-                <option value="Laundry & Dishes">Laundry & Dishes</option>
-                <option value="Simple Meal Prep">Simple Meal Prep</option>
-                <option value="Errands">Errands</option>
-                <option value="Party Help">Party Help</option>
-                <option value="Tutoring">Tutoring</option>
-              </select>
-
-              <input
-                type="text"
-                placeholder="City or neighborhood"
-                value={location}
-                onChange={e => setLocation(e.target.value)}
-                className="border border-gray-300 rounded-xl px-4 py-3 text-sm flex-1 min-w-[180px]"
-              />
-              <Link
-                href={`/dashboard/search?service=${service}&date=${date}&time=${time}&duration=${duration}&location=${location}&people=${people}`}
-                className="bg-[#5c7d4e] text-white px-6 py-3 rounded-xl font-medium hover:bg-[#4a6840]"
-              >
-                Let’s go
-              </Link>
-            </div>
-            <p className="text-xs text-gray-400 mt-3">
-              It looks like you’re near Granite Bay. Not correct?{' '}
-              <button className="text-[#5c7d4e] underline">Update location</button>
-            </p>
+      <section className="space-y-3">
+        <h2 className="font-serif text-lg font-semibold">Your circles</h2>
+        {loading ? (
+          <div className="h-24 rounded-3xl bg-surface border border-line animate-pulse" />
+        ) : circles.length === 0 ? (
+          <div className="bg-surface border border-line rounded-3xl p-6 text-center text-sm text-muted">
+            You’re not in a circle yet. Start one below, or join with an invite
+            code.
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row gap-3 max-w-3xl mx-auto">
-            <input
-              type="text"
-              placeholder="Tell us what you need (e.g. help with aging parents at home…)"
-              value={tellUs}
-              onChange={e => setTellUs(e.target.value)}
-              className="flex-1 border border-gray-300 rounded-xl px-4 py-3 text-sm"
-            />
-            <button
-              onClick={handleDescribe}
-              disabled={parsing || !tellUs.trim()}
-              className="bg-[#5c7d4e] text-white px-8 py-3 rounded-xl font-medium hover:bg-[#4a6840] disabled:opacity-50"
-            >
-              {parsing ? 'Finding…' : 'Find Pros'}
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-wrap justify-center gap-2 mb-6">
-        {quickFilters.map(f => (
-          <Link
-            key={f.value}
-            href={`/dashboard/search?service=${f.value === 'now' ? '' : f.value}&now=${f.value === 'now' ? '1' : ''}`}
-            className="px-4 py-2 bg-[#f0f7ed] text-[#5c7d4e] rounded-full text-sm font-medium hover:bg-[#e0ead8]"
-          >
-            {f.label}
-          </Link>
-        ))}
-      </div>
-
-      {!isPro && activeBookings.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-xl font-semibold mb-4">Your active requests</h2>
           <div className="space-y-3">
-            {activeBookings.map(b => (
-              <div key={b.id} className="bg-white border border-gray-200 rounded-xl p-5 flex items-center justify-between">
-                <div>
-                  <p className="font-medium">Booking request</p>
-                  <p className="text-sm text-gray-600 mt-1">
-                    {new Date(b.start_time).toLocaleString()} · {b.status}
-                  </p>
-                  {b.notes && <p className="text-sm text-gray-500 mt-1">{b.notes}</p>}
-                </div>
-                <Link href={`/dashboard/bookings/${b.id}`} className="text-sm text-[#5c7d4e] font-medium">
-                  View
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {!isPro && (
-        <div className="flex justify-center mb-10">
-          <Link
-            href="/dashboard/bundles"
-            className="inline-flex items-center gap-2 bg-[#f0f7ed] text-[#5c7d4e] px-5 py-3 rounded-xl font-medium hover:bg-[#e0ead8]"
-          >
-            Create a custom bundle
-          </Link>
-        </div>
-      )}
-
-      {!isPro && (
-        <>
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-2xl font-semibold">Available now</h2>
-            <Link href="/dashboard/search?now=1" className="text-sm text-[#5c7d4e] hover:underline">
-              View all
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {pros.map((p) => (
+            {circles.map((c) => (
               <Link
-                key={p.id}
-                href={`/dashboard/pro/${p.id}`}
-                className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all duration-200 block relative"
+                key={c.id}
+                href={`/dashboard/neighbors/${c.id}`}
+                className="flex items-center justify-between gap-4 bg-surface border border-line hover:border-matcha/40 rounded-2xl p-4 sm:p-5 transition"
               >
-                <div className="h-44 bg-gray-100 relative">
-                  {p.avatar_url ? (
-                    <Image src={p.avatar_url} alt={p.full_name || ''} fill className="object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-4xl text-gray-400">
-                      {(p.full_name || 'P').charAt(0)}
-                    </div>
-                  )}
-                  {p.available_now && (
-                    <span className="absolute top-3 left-3 bg-green-600 text-white text-xs font-medium px-2 py-1 rounded-full">
-                      Available Now
-                    </span>
-                  )}
-                  <button
-                    onClick={(e) => toggleCircle(p.id, e)}
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center text-lg hover:bg-white"
-                  >
-                    {circled[p.id] ? '♥' : '♡'}
-                  </button>
-                </div>
-                <div className="p-4">
-                  <h3 className="font-semibold text-base truncate">{p.full_name}</h3>
-                  <div className="flex items-center gap-1 mt-1 text-sm">
-                    <span className="text-yellow-500">★★★★★</span>
-                    <span className="text-gray-500 text-xs">12 reviews</span>
-                  </div>
-                  <p className="text-sm text-gray-600 mt-1">
-                    {p.city || 'Local'} {p.hourly_rate ? `· $${p.hourly_rate}/hr` : ''}
+                <div>
+                  <p className="font-semibold text-sm sm:text-base">{c.name}</p>
+                  <p className="text-xs text-muted mt-0.5">
+                    {c.area_label || 'No area set'} ·{' '}
+                    {c.role === 'owner' ? 'You started this' : 'Member'}
                   </p>
-                  {p.years_experience && (
-                    <p className="text-xs text-gray-500 mt-1">{p.years_experience}+ years experience</p>
-                  )}
-                  {p.families_helped && (
-                    <p className="text-xs text-gray-500">Helped {p.families_helped} families</p>
-                  )}
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    {['9:00 AM', '12:00 PM', '3:00 PM'].map(t => (
-                      <span key={t} className="text-xs bg-[#5c7d4e] text-white px-3 py-1.5 rounded-full">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
                 </div>
+                <ChevronRight className="h-4 w-4 text-muted shrink-0" />
               </Link>
             ))}
           </div>
-        </>
-      )}
+        )}
+      </section>
 
-      {isPro && (
-        <div className="grid sm:grid-cols-2 gap-4 mt-6">
-          <Link href="/dashboard/requests" className="bg-white border rounded-xl p-6 hover:border-[#5c7d4e]">
-            <h3 className="font-semibold">Requests</h3>
-            <p className="text-sm text-gray-500 mt-1">Incoming booking requests</p>
-          </Link>
-          <Link href="/dashboard/availability" className="bg-white border rounded-xl p-6 hover:border-[#5c7d4e]">
-            <h3 className="font-semibold">Availability</h3>
-            <p className="text-sm text-gray-500 mt-1">Set your hours</p>
-          </Link>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <section className="bg-surface border border-line rounded-3xl p-5 sm:p-6 space-y-3">
+          <h2 className="font-semibold text-base flex items-center gap-2">
+            <Plus className="h-4 w-4 text-matcha" />
+            Start a circle
+          </h2>
+          <input
+            className={input}
+            placeholder="Circle name (e.g. Maple St Families)"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={60}
+            aria-label="Circle name"
+          />
+          <input
+            className={input}
+            placeholder="General area (no street address)"
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+            maxLength={60}
+            aria-label="General area"
+          />
+          <button
+            type="button"
+            onClick={create}
+            disabled={busy || name.trim().length < 2}
+            className={`${btn} w-full`}
+          >
+            Create circle
+          </button>
+        </section>
+
+        <section className="bg-surface border border-line rounded-3xl p-5 sm:p-6 space-y-3 flex flex-col justify-between">
+          <div className="space-y-3">
+            <h2 className="font-semibold text-base flex items-center gap-2">
+              <Ticket className="h-4 w-4 text-matcha" />
+              Have an invite code?
+            </h2>
+            <input
+              className={input}
+              placeholder="Enter code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              maxLength={12}
+              aria-label="Invite code"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={join}
+            disabled={busy || code.length < 4}
+            className={`${btn} w-full`}
+          >
+            Join circle
+          </button>
+        </section>
+      </div>
+
+      {msg && (
+        <p role="status" className="text-sm font-medium text-ink px-1">
+          {msg}
+        </p>
       )}
     </div>
   )

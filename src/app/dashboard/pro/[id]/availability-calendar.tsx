@@ -1,152 +1,473 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Sparkles,
+  Zap,
+} from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { useRouter } from 'next/navigation'
+import BookingRequestForm from './booking-request-form'
+import { getArrivalEstimate } from './actions'
+import WaitlistButton from '@/components/waitlist-button'
+import {
+  AvailabilitySlot,
+  Busy,
+  Eta,
+  HORIZON_DAYS,
+  addDays,
+  dayLabel,
+  durationLabel,
+  formatTimeMs,
+  hourOfMs,
+  openSlotsForDate,
+  weekdayName,
+  ymdInTz,
+} from '@/lib/scheduling'
 
-const dayOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-const shortDays: Record<string, string> = {
-  Monday: 'Mon', Tuesday: 'Tue', Wednesday: 'Wed', Thursday: 'Thu',
-  Friday: 'Fri', Saturday: 'Sat', Sunday: 'Sun',
+const DURATIONS = [60, 120, 180, 240]
+
+type Selection =
+  | { mode: 'scheduled'; startMs: number }
+  | { mode: 'instant' }
+  | null
+
+interface Props {
+  proId: string
+  availability: AvailabilitySlot[]
+  busy: Busy[]
+  busyLoadFailed?: boolean
+  serverNow: number
+  availableNow?: boolean
+  eta: Eta | null
+  isPlus?: boolean
+  initialSlot?: number
+  initialDuration?: number
+  defaultNotes?: string
 }
 
 export default function AvailabilityCalendar({
   proId,
-  availability = [],
-}: {
-  proId: string
-  availability: { day_of_week: string; start_time: string; end_time?: string }[]
-}) {
-  const [currentMonth, setCurrentMonth] = useState(new Date())
-  const [selectedDate, setSelectedDate] = useState('')
-  const [loading, setLoading] = useState(false)
-  const supabase = createClient()
-  const router = useRouter()
+  availability,
+  busy,
+  busyLoadFailed,
+  serverNow,
+  availableNow,
+  eta,
+  isPlus = false, initialSlot,
+  initialDuration,
+  defaultNotes,
+}: Props) {
+  const todayYmd = ymdInTz(serverNow)
+  const [durationMin, setDurationMin] = useState(initialDuration && initialDuration >= 60 && initialDuration <= 480 && initialDuration % 30 === 0 ? initialDuration : 120)
+  const [monthKey, setMonthKey] = useState(todayYmd.slice(0, 7))
+  const [selectedYmd, setSelectedYmd] = useState('')
+  const [selection, setSelection] = useState<Selection>(null)
+  const [liveNow, setLiveNow] = useState(!!availableNow)
+  const [etaLive, setEtaLive] = useState<Eta | null>(eta)
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
+  const [locBusy, setLocBusy] = useState(false)
+  const [locMsg, setLocMsg] = useState('')
 
-  const grouped: Record<string, boolean> = {}
-  dayOrder.forEach(d => { grouped[d] = false })
-  availability.forEach(slot => {
-    if (grouped.hasOwnProperty(slot.day_of_week)) grouped[slot.day_of_week] = true
+  useEffect(() => {
+    const supabase = createClient()
+    const channel = supabase
+      .channel(`pro-availability-${proId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=eq.${proId}`,
+        },
+        (payload: any) => setLiveNow(!!payload.new.available_now)
+      )
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [proId])
+
+  const slotsByDay = useMemo(() => {
+    const m: Record<string, number[]> = {}
+    for (let i = 0; i <= HORIZON_DAYS; i++) {
+      const ymd = addDays(todayYmd, i)
+      m[ymd] = openSlotsForDate(ymd, availability, busy, durationMin, serverNow)
+    }
+    return m
+  }, [availability, busy, durationMin, serverNow, todayYmd])
+
+  const worksOn = useMemo(
+    () => new Set(availability.map((a) => a.day_of_week)),
+    [availability]
+  )
+
+  const nextChips = useMemo(() => {
+    const out: { ymd: string; ms: number }[] = []
+    for (let i = 0; i <= HORIZON_DAYS && out.length < 3; i++) {
+      const ymd = addDays(todayYmd, i)
+      const first = slotsByDay[ymd]?.[0]
+      if (first != null) out.push({ ymd, ms: first })
+    }
+    return out
+  }, [slotsByDay, todayYmd])
+
+  const [yy, mm] = monthKey.split('-').map(Number)
+  const firstDow = new Date(Date.UTC(yy, mm - 1, 1)).getUTCDay()
+  const daysInMonth = new Date(Date.UTC(yy, mm, 0)).getUTCDate()
+  const monthLabel = new Date(Date.UTC(yy, mm - 1, 1)).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
   })
+  const lastYmd = addDays(todayYmd, HORIZON_DAYS)
+  const canGoBack = monthKey > todayYmd.slice(0, 7)
+  const canGoForward = monthKey < lastYmd.slice(0, 7)
 
-  const timeBlocks = ['9:00 AM', '12:00 PM', '3:00 PM', '6:00 PM']
+  function shiftMonth(delta: number) {
+    const d = new Date(Date.UTC(yy, mm - 1 + delta, 1))
+    setMonthKey(
+      `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+    )
+  }
 
-  function getDaysInMonth(date: Date) {
-    const year = date.getFullYear()
-    const month = date.getMonth()
-    const firstDay = new Date(year, month, 1)
-    const lastDay = new Date(year, month + 1, 0)
-    const days: (Date | null)[] = []
-    const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1
-    for (let i = 0; i < startOffset; i++) days.push(null)
-    for (let d = 1; d <= lastDay.getDate(); d++) {
-      days.push(new Date(year, month, d))
+  function dayStatus(ymd: string) {
+    const n = slotsByDay[ymd]?.length ?? 0
+    if (n >= 6) return { tone: 'open', label: 'Open' }
+    if (n >= 1) return { tone: 'few', label: 'Few' }
+    return {
+      tone: 'none',
+      label: worksOn.has(weekdayName(ymd)) ? 'Full' : 'Off',
     }
-    return days
   }
 
-  const days = getDaysInMonth(currentMonth)
-  const monthName = currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })
-
-  function prevMonth() {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))
-  }
-  function nextMonth() {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))
+  const TONES: Record<string, string> = {
+    open: 'bg-sage-soft text-matcha border-matcha/25 hover:border-matcha/60',
+    few: 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800/60',
+    none: 'bg-surface-subtle/60 text-muted/60 border-line/60',
   }
 
-  function selectDay(date: Date) {
-    const iso = date.toISOString().split('T')[0]
-    setSelectedDate(iso)
+  function pickSlot(ymd: string, ms: number) {
+    setSelectedYmd(ymd)
+    setMonthKey(ymd.slice(0, 7))
+    setSelection({ mode: 'scheduled', startMs: ms })
   }
 
-  async function book(time: string) {
-    if (!selectedDate) return
-    setLoading(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      router.push('/login')
-      return
-    }
-    const start = new Date(`${selectedDate} ${time}`)
-    const { error } = await supabase.from('bookings').insert({
-      client_id: user.id,
-      pro_id: proId,
-      status: 'pending',
-      start_time: start.toISOString(),
-      notes: `Booked ${selectedDate} at ${time}`,
-    })
-    setLoading(false)
-    if (error) {
-      alert(error.message)
-      return
-    }
-    router.push('/dashboard/bookings')
+  // Arriving from a result card with a chosen time: open that time's booking form right away.
+  useEffect(() => {
+    if (!initialSlot) return
+    const ymd = ymdInTz(initialSlot)
+    if (slotsByDay[ymd]?.includes(initialSlot)) pickSlot(ymd, initialSlot)
+  }, [initialSlot])
+
+
+  const selectedSlots = selectedYmd ? slotsByDay[selectedYmd] || [] : []
+  const groups = [
+    {
+      name: 'Morning',
+      slots: selectedSlots.filter((ms) => hourOfMs(ms) < 12),
+    },
+    {
+      name: 'Afternoon',
+      slots: selectedSlots.filter((ms) => hourOfMs(ms) >= 12 && hourOfMs(ms) < 17),
+    },
+    { name: 'Evening', slots: selectedSlots.filter((ms) => hourOfMs(ms) >= 17) },
+  ].filter((g) => g.slots.length)
+
+  // Uses the family's current location only to work out minutes; the Pro's location stays on the server.
+  function refine() {
+    if (!navigator.geolocation) { setLocMsg('Location is not available on this device.'); return }
+    setLocBusy(true); setLocMsg('')
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const here = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+        const r = await getArrivalEstimate({ proId, lat: here.lat, lng: here.lng })
+        setLocBusy(false)
+        if (r.ok && r.status !== 'unavailable') {
+          setCoords(here)
+          setEtaLive({ status: r.status, low: r.low!, high: r.high!, maxDuration: r.maxDuration ?? 120 })
+        } else setLocMsg('This Pro cannot arrive soon from your location right now.')
+      },
+      () => { setLocBusy(false); setLocMsg('We could not get your location. The estimate above is still shown.') },
+      { timeout: 10000, maximumAge: 120000 },
+    )
   }
+
+  const nowEta = liveNow && etaLive && etaLive.status !== 'unavailable' ? etaLive : null
+  const instantDuration = nowEta
+    ? Math.min(durationMin, nowEta.maxDuration)
+    : durationMin
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#f0ebe3] mb-6">
-      <h2 className="font-semibold text-lg mb-4">Availability</h2>
+    <div className="space-y-5">
+      {/* Available Now Banner */}
+      {nowEta && (
+        <div className="bg-sage-soft border border-matcha/25 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-matcha">
+              <Zap className="h-3.5 w-3.5" />
+              Available now
+            </div>
+            <p className="font-semibold text-base text-ink tabular-nums">
+              Arrives in about {nowEta.low}–{nowEta.high} min{nowEta.status === 'ok' ? '' : ' (estimate)'}
+            </p>
+            <p className="text-xs text-muted">
+              Estimate includes a 15 min buffer
+            </p>
+            <button type="button" onClick={refine} disabled={locBusy} className="text-xs font-semibold text-matcha underline underline-offset-4 disabled:opacity-50">
+              {locBusy ? 'Finding you…' : coords ? 'Using your location' : 'Use my location for a better arrival time'}
+            </button>
+            {locMsg && <p className="text-xs text-muted">{locMsg}</p>}
+          </div>
 
-      {/* Month calendar */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-3">
-          <button onClick={prevMonth} className="p-2 hover:bg-gray-100 rounded-lg">‹</button>
-          <span className="font-medium">{monthName}</span>
-          <button onClick={nextMonth} className="p-2 hover:bg-gray-100 rounded-lg">›</button>
+          {isPlus ? (
+            <button
+              type="button"
+              onClick={() => setSelection({ mode: 'instant' })}
+              className="bg-matcha hover:opacity-95 text-matcha-foreground px-5 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition self-start sm:self-auto"
+            >
+              Book now
+            </button>
+          ) : (
+            <a
+              href="/dashboard/settings"
+              className="text-xs font-semibold text-matcha underline underline-offset-4 whitespace-nowrap"
+            >
+              Instant Book is a Plus feature
+            </a>
+          )}
         </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs text-gray-500 mb-1">
-          {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d => <div key={d}>{d}</div>)}
+      )}
+
+      {/* Visit Length Picker */}
+      <div className="bg-surface rounded-3xl p-5 border border-line">
+        <p className="text-sm font-semibold text-ink mb-3 flex items-center gap-2">
+          <Clock className="h-4 w-4 text-matcha" />
+          How long do you need?
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {DURATIONS.map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => {
+                setDurationMin(d)
+                setSelection(null)
+              }}
+              aria-pressed={durationMin === d}
+              className={`px-4 py-2 rounded-full text-sm font-medium border transition tabular-nums ${
+                durationMin === d
+                  ? 'bg-matcha text-matcha-foreground border-matcha'
+                  : 'bg-surface border-line text-ink hover:bg-surface-subtle'
+              }`}
+            >
+              {durationLabel(d)}
+            </button>
+          ))}
         </div>
-        <div className="grid grid-cols-7 gap-1">
-          {days.map((day, i) => {
-            if (!day) return <div key={i} />
-            const iso = day.toISOString().split('T')[0]
-            const isSelected = selectedDate === iso
-            const dayName = day.toLocaleString('default', { weekday: 'long' })
-            const hasAvail = grouped[dayName]
+      </div>
+
+      {busyLoadFailed && (
+        <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">
+          We couldn’t load every booked time, so some times shown may already be taken. We check again when you book.
+        </p>
+      )}
+
+      {/* Next Available Quick Chips */}
+      <div className="bg-surface rounded-3xl p-5 border border-line">
+        <p className="text-sm font-semibold text-ink mb-3 flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-matcha" />
+          Next available
+        </p>
+        {nextChips.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {nextChips.map((c) => (
+              <button
+                key={c.ms}
+                type="button"
+                onClick={() => pickSlot(c.ymd, c.ms)}
+                className="bg-matcha hover:opacity-95 text-matcha-foreground text-sm font-medium px-4 py-2 rounded-full transition tabular-nums"
+              >
+                {dayLabel(c.ymd, todayYmd)} · {formatTimeMs(c.ms)}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted">
+              No openings in the next {HORIZON_DAYS} days for a{' '}
+              {durationLabel(durationMin)} visit. Try a shorter visit, or ask to be told when times open up.
+            </p>
+            <WaitlistButton proId={proId} />
+          </div>
+        )}
+      </div>
+
+      {/* Month Calendar & Time Slots */}
+      <div className="bg-surface rounded-3xl p-5 border border-line">
+        <div className="flex items-center justify-between mb-4">
+          <button
+            type="button"
+            onClick={() => shiftMonth(-1)}
+            disabled={!canGoBack}
+            aria-label="Previous month"
+            className="h-9 w-9 rounded-full border border-line flex items-center justify-center text-ink hover:bg-surface-subtle disabled:opacity-30 transition"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <p className="text-sm font-semibold text-ink flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-matcha" />
+            {monthLabel}
+          </p>
+          <button
+            type="button"
+            onClick={() => shiftMonth(1)}
+            disabled={!canGoForward}
+            aria-label="Next month"
+            className="h-9 w-9 rounded-full border border-line flex items-center justify-center text-ink hover:bg-surface-subtle disabled:opacity-30 transition"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-muted mb-2">
+          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => (
+            <div key={d}>{d}</div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-7 gap-1.5">
+          {Array.from({ length: firstDow }).map((_, i) => (
+            <div key={`b${i}`} />
+          ))}
+          {Array.from({ length: daysInMonth }).map((_, i) => {
+            const day = i + 1
+            const ymd = `${monthKey}-${String(day).padStart(2, '0')}`
+            if (ymd < todayYmd || ymd > lastYmd) {
+              return (
+                <div
+                  key={ymd}
+                  className="py-2 text-center text-xs text-muted/40 tabular-nums"
+                >
+                  {day}
+                </div>
+              )
+            }
+            const st = dayStatus(ymd)
+            const disabled = st.tone === 'none'
+            const isSelected = selectedYmd === ymd
             return (
               <button
-                key={i}
-                onClick={() => selectDay(day)}
-                className={`aspect-square rounded-lg text-sm flex items-center justify-center
-                  ${isSelected ? 'bg-[#5c7d4e] text-white' : hasAvail ? 'bg-[#f0f7ed] hover:bg-[#e0ead8]' : 'text-gray-300 hover:bg-gray-50'}`}
+                key={ymd}
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  setSelectedYmd(ymd)
+                  setSelection(null)
+                }}
+                aria-label={`${dayLabel(ymd, todayYmd)}, ${st.label}`}
+                className={`flex flex-col items-center rounded-2xl border py-1.5 transition tabular-nums ${
+                  TONES[st.tone]
+                } ${isSelected ? 'ring-2 ring-matcha border-matcha' : ''}`}
               >
-                {day.getDate()}
+                <span className="text-sm font-semibold">{day}</span>
+                <span className="text-[10px] leading-tight font-medium">
+                  {st.label}
+                </span>
               </button>
             )
           })}
         </div>
-      </div>
 
-      {/* Weekly strip (kept below) */}
-      <div className="flex justify-between text-center text-sm mb-6 border-t pt-4">
-        {dayOrder.map(day => (
-          <div key={day} className="flex-1">
-            <div className="text-gray-400 text-xs mb-1">{shortDays[day]}</div>
-            <div className={grouped[day] ? 'text-green-600 font-medium' : 'text-gray-300'}>
-              {grouped[day] ? 'Open' : '—'}
-            </div>
-          </div>
-        ))}
-      </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-4 pt-3 border-t border-line text-xs text-muted">
+          <span className="flex items-center gap-1.5">
+            <i className="w-3 h-3 rounded bg-sage-soft border border-matcha/30" />
+            Open
+          </span>
+          <span className="flex items-center gap-1.5">
+            <i className="w-3 h-3 rounded bg-amber-100 border border-amber-200" />
+            Few times left
+          </span>
+          <span className="flex items-center gap-1.5">
+            <i className="w-3 h-3 rounded bg-surface-subtle border border-line" />
+            Full or off
+          </span>
+        </div>
 
-      {selectedDate && (
-        <div>
-          <p className="text-sm font-medium mb-3">Times on {selectedDate}</p>
-          <div className="flex flex-wrap gap-2">
-            {timeBlocks.map(time => (
-              <button
-                key={time}
-                onClick={() => book(time)}
-                disabled={loading}
-                className="px-4 py-2 border border-[#5c7d4e] text-[#5c7d4e] rounded-full text-sm font-medium hover:bg-[#f0f7ed] disabled:opacity-50"
-              >
-                {time}
-              </button>
+        {selectedYmd && (
+          <div className="mt-5 pt-5 border-t border-line">
+            <p className="text-sm font-semibold text-ink mb-3 tabular-nums">
+              {dayLabel(selectedYmd, todayYmd)} · {durationLabel(durationMin)} visit
+            </p>
+            {groups.length === 0 && (
+              <p className="text-sm text-muted">No times left on this day.</p>
+            )}
+            {groups.map((g) => (
+              <div key={g.name} className="mb-4 last:mb-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">
+                  {g.name}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {g.slots.map((ms) => {
+                    const active =
+                      selection?.mode === 'scheduled' && selection.startMs === ms
+                    return (
+                      <button
+                        key={ms}
+                        type="button"
+                        onClick={() => pickSlot(selectedYmd, ms)}
+                        aria-pressed={active}
+                        className={`text-sm font-medium px-4 py-2 rounded-full transition tabular-nums ${
+                          active
+                            ? 'bg-ink text-canvas'
+                            : 'bg-matcha hover:opacity-95 text-matcha-foreground'
+                        }`}
+                      >
+                        {formatTimeMs(ms)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             ))}
           </div>
-        </div>
+        )}
+      </div>
+
+      {selection?.mode === 'scheduled' && (
+        <BookingRequestForm
+          key={`s-${selection.startMs}-${durationMin}`}
+          proId={proId}
+          mode="scheduled"
+          startMs={selection.startMs}
+          durationMin={durationMin}
+          summary={`${dayLabel(
+            ymdInTz(selection.startMs),
+            todayYmd
+          )} · ${formatTimeMs(selection.startMs)}–${formatTimeMs(
+            selection.startMs + durationMin * 60000
+          )}`}
+          onCancel={() => setSelection(null)}
+        />
+      )}
+
+      {selection?.mode === 'instant' && nowEta && (
+        <BookingRequestForm
+          key={`i-${instantDuration}`}
+          proId={proId}
+          mode="instant"
+          durationMin={instantDuration}
+          summary="Starts as soon as the Pro arrives"
+          etaLow={nowEta.low}
+          etaHigh={nowEta.high}
+          clientCoords={coords}
+          defaultNotes={defaultNotes}
+          onCancel={() => setSelection(null)}
+        />
       )}
     </div>
   )

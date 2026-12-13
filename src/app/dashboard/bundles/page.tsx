@@ -38,7 +38,7 @@ export default function BundlesPage() {
   return (
     <div className="max-w-2xl mx-auto">
       <h1 className="text-2xl font-semibold mb-2">Create a Bundle</h1>
-      <p className="text-gray-600 mb-6">
+      <p className="text-muted mb-6">
         Pick the help you need and we’ll find Pros who offer those services.
       </p>
 
@@ -49,7 +49,7 @@ export default function BundlesPage() {
           placeholder="e.g. After School Reset"
           value={name}
           onChange={e => setName(e.target.value)}
-          className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm"
+          className="w-full border border-line rounded-xl px-4 py-3 text-sm"
         />
       </div>
 
@@ -62,8 +62,8 @@ export default function BundlesPage() {
               onClick={() => toggle(service)}
               className={`px-4 py-2.5 rounded-full text-sm border min-h-[44px] ${
                 selected.includes(service)
-                  ? 'bg-[#5c7d4e] text-white border-[#5c7d4e]'
-                  : 'border-gray-300 text-gray-800'
+                  ? 'bg-matcha text-white border-matcha'
+                  : 'border-line text-ink'
               }`}
             >
               {service}
@@ -75,13 +75,13 @@ export default function BundlesPage() {
       <button
         onClick={findPros}
         disabled={selected.length === 0}
-        className="w-full bg-[#5c7d4e] text-white py-3 rounded-xl font-medium disabled:opacity-50"
+        className="w-full bg-matcha text-matcha-foreground py-3 rounded-xl font-medium disabled:opacity-50"
       >
         Find Pros for this bundle
       </button>
 
       {selected.length > 0 && (
-        <p className="text-sm text-gray-500 mt-4 text-center">
+        <p className="text-sm text-muted mt-4 text-center">
           Looking for Pros who offer: {selected.join(', ')}
         </p>
       )}

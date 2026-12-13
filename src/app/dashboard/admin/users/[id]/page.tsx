@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useParams, useRouter } from 'next/navigation'
+import VerificationEditor from '@/components/verification-editor'
 
 export default function AdminUserEditPage() {
   const params = useParams()
@@ -47,7 +48,7 @@ export default function AdminUserEditPage() {
   return (
     <div className="max-w-2xl mx-auto p-6">
       <h1 className="text-2xl font-semibold mb-6">Edit User</h1>
-      <div className="space-y-4 bg-white p-6 rounded-2xl border">
+      <div className="space-y-4 bg-surface p-6 rounded-2xl border">
         <div>
           <label className="block text-sm mb-1">Full name</label>
           <input
@@ -105,11 +106,12 @@ export default function AdminUserEditPage() {
         <button
           onClick={save}
           disabled={saving}
-          className="bg-[#5c7d4e] text-white px-6 py-3 rounded-xl font-medium disabled:opacity-50"
+          className="bg-matcha text-matcha-foreground px-6 py-3 rounded-xl font-medium disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save changes'}
         </button>
       </div>
+      {profile.role === 'pro' && <VerificationEditor proId={id} />}
     </div>
   )
 }
