@@ -1,5 +1,6 @@
 'use client'
 
+import Logo from '@/components/logo'
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -103,14 +104,7 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
       <main className="flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-md">
           <a href={SITE} className="lg:hidden block mb-6 text-center">
-            <Image 
-              src="/logo.png" 
-              alt="Matcha Home" 
-              width={160} 
-              height={40} 
-              className="h-10 w-auto mx-auto" 
-              priority 
-            />
+            <Logo className="h-10 mx-auto" />
           </a>
           <div className="bg-surface rounded-3xl p-6 sm:p-8 shadow-sm border border-line">
             <div role="tablist" className="grid grid-cols-2 bg-surface-subtle rounded-xl p-1 mb-6">

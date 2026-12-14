@@ -1,11 +1,29 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useEffectiveRole } from '@/lib/view-as'
+import { hasPlus, isHidden } from '@/lib/plans'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
+const FAMILY_LINKS = [
+  ['/dashboard/search', 'Find Pros', 'Browse and filter local Pros'],
+  ['/dashboard/bundles', 'Bundles', 'One Pro for several tasks'],
+  ['/dashboard/bookings', 'My bookings', 'Upcoming and past visits'],
+  ['/dashboard/circle', 'Your Circle', 'Book a favorite again'],
+  ['/dashboard/messages', 'Messages', 'Chat with your Pros'],
+]
+const PRO_LINKS = [
+  ['/dashboard/requests', 'Requests', 'Answer new booking requests'],
+  ['/dashboard/availability', 'Schedule', 'Update your open times'],
+  ['/dashboard/earnings', 'Earnings', 'See what you have earned'],
+  ['/dashboard/profile', 'My profile', 'Services and rates'],
+]
+
 export default function DashboardPage() {
   const [user, setUser] = useState<any>(null)
+  const [profile, setProfile] = useState<any>(null)
+  const isPro = useEffectiveRole(profile) === 'pro'
   const [availableNow, setAvailableNow] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -17,14 +35,16 @@ export default function DashboardPage() {
       setUser(user)
 
       if (user) {
+        const { data: me } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+        setProfile(me)
         const { data } = await supabase
           .from('profiles')
-          .select('id, full_name, city, hourly_rate, avatar_url, available_now')
+          .select('*')
           .eq('role', 'pro')
           .eq('available_now', true)
           .limit(6)
 
-        setAvailableNow(data || [])
+        setAvailableNow(hasPlus(me) ? (data || []).filter((p: any) => !isHidden(p)) : [])
       }
       setLoading(false)
     }
@@ -51,10 +71,10 @@ export default function DashboardPage() {
         <h1 className="font-serif text-2xl sm:text-3xl font-semibold">
           Welcome back{user?.user_metadata?.full_name ? `, ${user.user_metadata.full_name.split(' ')[0]}` : ''}
         </h1>
-        <p className="text-muted mt-1">Here’s what’s available right now.</p>
+        <p className="text-muted mt-1">{isPro ? 'Here’s your day at a glance.' : 'What do you need help with?'}</p>
       </div>
 
-      <section>
+      {!isPro && <section>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-lg">Available Now</h2>
           <Link href="/dashboard/search" className="text-sm text-matcha hover:underline">
@@ -64,7 +84,7 @@ export default function DashboardPage() {
 
         {availableNow.length === 0 ? (
           <div className="bg-surface border border-line rounded-2xl p-8 text-center text-muted">
-            No Pros are available right now. Check back soon or browse all Pros.
+            {hasPlus(profile) ? 'No Pros are available right now.' : 'Seeing who is Available Now is part of Plus.'}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -93,17 +113,15 @@ export default function DashboardPage() {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Link href="/dashboard/search" className="bg-surface border border-line rounded-2xl p-6 hover:border-matcha/40 transition">
-          <h3 className="font-semibold">Find Pros</h3>
-          <p className="text-sm text-muted mt-1">Browse and filter local Pros</p>
-        </Link>
-        <Link href="/dashboard/bookings" className="bg-surface border border-line rounded-2xl p-6 hover:border-matcha/40 transition">
-          <h3 className="font-semibold">My Bookings</h3>
-          <p className="text-sm text-muted mt-1">See upcoming and past bookings</p>
-        </Link>
+        {(isPro ? PRO_LINKS : FAMILY_LINKS).map(([href, title, text]) => (
+          <Link key={href} href={href} className="bg-surface border border-line rounded-2xl p-6 hover:border-matcha/40 transition">
+            <h3 className="font-semibold">{title}</h3>
+            <p className="text-sm text-muted mt-1">{text}</p>
+          </Link>
+        ))}
       </section>
     </div>
   )

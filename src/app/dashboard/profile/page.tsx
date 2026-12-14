@@ -1,19 +1,13 @@
 'use client'
 
+import { suggestion } from '@/lib/pricing'
+import { SERVICES, rateFields } from '@/lib/services'
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { CheckCircle2, MapPin, ShieldCheck } from 'lucide-react'
 import PhotoUpload from './photo-upload'
 
-const SERVICES = [
-  'Childcare',
-  'House Refresh',
-  'Laundry & Dishes',
-  'Tutoring',
-  'Party Help',
-  'Meal Prep',
-]
 const CERTS = [
   'CPR / First Aid',
   'Food Safety',
@@ -22,6 +16,7 @@ const CERTS = [
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<any>(null)
+  const [rates, setRates] = useState<Record<string, Record<string, number>>>({})
   const [services, setServices] = useState<string[]>([])
   const [certs, setCerts] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,9 +44,10 @@ export default function ProfilePage() {
 
     const { data: svc } = await supabase
       .from('pro_services')
-      .select('service_name')
+      .select('service_name, rates')
       .eq('pro_id', user.id)
     setServices(svc?.map((s: any) => s.service_name) || [])
+    setRates(Object.fromEntries((svc || []).map((s: any) => [s.service_name, s.rates || {}])))
 
     const { data: c } = await supabase
       .from('pro_certifications')
@@ -90,9 +86,10 @@ export default function ProfilePage() {
 
     await supabase.from('pro_services').delete().eq('pro_id', user.id)
     if (services.length) {
-      await supabase
+      const { error } = await supabase
         .from('pro_services')
-        .insert(services.map((name) => ({ pro_id: user.id, service_name: name })))
+        .insert(services.map((name) => ({ pro_id: user.id, service_name: name, rates: rates[name] || {} })))
+      if (error) alert('Services did not save: ' + error.message)
     }
 
     await supabase.from('pro_certifications').delete().eq('pro_id', user.id)
@@ -233,6 +230,21 @@ export default function ProfilePage() {
                   )
                 })}
               </div>
+              {services.map((name) => (
+                <fieldset key={name} className="mt-4">
+                  <legend className="text-sm font-semibold">{name}</legend>
+                  <div className="flex flex-wrap gap-3 mt-1">
+                    {rateFields(name).map((field) => (
+                      <label key={field} className="text-xs text-muted">{field} ($)
+                        <input type="number" min="0" step="0.01" value={rates[name]?.[field] ?? ''}
+                          onChange={(e) => setRates({ ...rates, [name]: { ...rates[name], [field]: Number(e.target.value) } })}
+                          className="block w-28 mt-1 rounded-xl border border-line bg-surface p-2 text-sm text-ink" />
+                        <span className="block mt-1">Typical {suggestion(name, field)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
             </div>
 
             <div>

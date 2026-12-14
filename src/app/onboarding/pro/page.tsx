@@ -1,19 +1,10 @@
 'use client'
 
+import { SERVICES } from '@/lib/services'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 
-const SERVICES = [
-  'Childcare',
-  'Parent Support',
-  'House Refresh',
-  'Laundry & Dishes',
-  'Simple Meal Prep',
-  'Errands',
-  'Party Help',
-  'Tutoring'
-]
 const CERTS = ['CPR / First Aid', 'Food Safety', 'Early Childhood Education', 'None yet']
 
 export default function ProOnboarding() {

@@ -1,5 +1,6 @@
 'use client'
 
+import { INSTANT_FEE_PERCENT } from '@/lib/policy'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createBooking } from './actions'
@@ -63,7 +64,7 @@ export default function BookingRequestForm({ proId, mode, summary, durationMin, 
           {mode === 'instant'
             ? <p className="text-sm text-muted mt-1">Arrives in about {eta.low}–{eta.high} min · {durationMin / 60} {durationMin === 60 ? 'hour' : 'hours'}</p>
             : <p className="text-sm text-muted mt-1">{summary}</p>}
-          {mode === 'instant' && <p className="text-xs text-muted mt-1">Includes 10% convenience fee. Arrival time is an estimate.</p>}
+          {mode === 'instant' && <p className="text-xs text-muted mt-1">Includes {INSTANT_FEE_PERCENT}% convenience fee. Arrival time is an estimate.</p>}
         </div>
         {!done && <button type="button" onClick={onCancel} className="text-sm text-muted underline">Change</button>}
       </div>

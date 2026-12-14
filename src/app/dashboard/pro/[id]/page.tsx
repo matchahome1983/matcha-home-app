@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import AddToCircleButton from './add-to-circle-button'
+import PriceEstimate from '@/components/price-estimate'
 import AvailabilityCalendar from './availability-calendar'
 import SafetyActions from '@/components/safety-actions'
 import { IconClock, IconPin, IconStar } from '@/components/icons'
@@ -120,6 +121,7 @@ export default async function ProProfilePage({ params, searchParams }: { params:
       </div>
 
       <aside className="mt-6 lg:mt-0 lg:sticky lg:top-24">
+        <PriceEstimate proId={id} />
         <AvailabilityCalendar
           proId={pro.id}
           availability={availability || []}

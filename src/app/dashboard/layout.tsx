@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
+import Logo from '@/components/logo'
 import LogoutButton from './logout-button'
 import { hasPlus } from '@/lib/plans'
 import { applyProfileFromMetadata } from '@/lib/profile-setup'
@@ -64,7 +65,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen bg-canvas flex flex-col">
       <header className="bg-surface/95 backdrop-blur border-b border-line sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-8">
-          <Link href="/dashboard" aria-label="Matcha Home home" className="flex-shrink-0"><Image src="/logo.png" alt="Matcha Home" width={160} height={40} className="h-9 w-auto" priority /></Link>
+          <Link href="/dashboard" aria-label="Matcha Home home" className="flex-shrink-0"><Logo /></Link>
           <nav aria-label="Main" className="hidden md:flex items-center gap-1 flex-1">
             {desktop.map(([href, label]) => (
               <Link key={href} href={href} aria-current={on(href) ? 'page' : undefined}

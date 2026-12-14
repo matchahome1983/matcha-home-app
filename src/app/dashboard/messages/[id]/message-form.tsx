@@ -27,6 +27,7 @@ export default function MessageForm({
       receiver_id: receiverId,
       content: content.trim(),
     }).select().single()
+    if (error?.code === '42501') alert('To message a Pro before booking, upgrade to Plus.')
 
     if (!error && data) {
       setContent('')

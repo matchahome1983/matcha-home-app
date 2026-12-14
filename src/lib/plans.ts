@@ -4,8 +4,8 @@ export const PLUS_PRICE_YEARLY = 149
 export const REFERRAL_REWARD_DAYS = 30
 
 export const PLAN_FEATURES = {
-  lite: ['Search and message Pros', 'Book help', 'Save to Your Circle'],
-  plus: ['Everything in Lite', 'See Available Now Pros', 'Instant Book', 'Priority support'],
+  lite: ['Search Pros', 'Message Pros you book', 'Book help', 'Save to Your Circle'],
+  plus: ['Everything in Lite', 'Message any Pro before booking', 'See Available Now Pros', 'Instant Book', 'Priority support'],
 }
 
 // Same rule your Pro page already uses: a Plus plan, or an active free trial.

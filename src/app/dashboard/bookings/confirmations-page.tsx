@@ -30,7 +30,8 @@ export default async function BookingConfirmPage({
   const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60)
   const rate = b.pro?.hourly_rate || 0
   const subtotal = hours * rate
-  const fee = subtotal * 0.12
+  const feePercent = Number(b.platform_fee_percent || 0)
+  const fee = subtotal * feePercent / 100
   const total = subtotal + fee
 
   return (
@@ -59,7 +60,7 @@ export default async function BookingConfirmPage({
             <span>${subtotal.toFixed(2)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted">Matcha Home fee (12%)</span>
+            <span className="text-muted">Instant Book fee ({feePercent}%)</span>
             <span>${fee.toFixed(2)}</span>
           </div>
           <div className="flex justify-between font-medium text-base border-t border-line pt-3">
@@ -69,7 +70,7 @@ export default async function BookingConfirmPage({
         </div>
 
         <p className="text-xs text-muted mt-6">
-          You pay the Pro directly. The 12% service fee is collected by Matcha Home after the booking is completed.
+          You pay the Pro directly. {feePercent > 0 && `The ${feePercent}% Instant Book fee is collected by Matcha Home after the booking is completed.`}
         </p>
 
         <Link

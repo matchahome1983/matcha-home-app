@@ -1,5 +1,6 @@
 'use server'
 
+import { INSTANT_FEE_PERCENT } from '@/lib/policy'
 import { createClient } from '@/lib/supabase/server'
 import { hasPlus, isHidden } from '@/lib/plans'
 import { RECURRING_WEEKS } from '@/lib/policy'
@@ -9,7 +10,7 @@ import {
 } from '@/lib/scheduling'
 
 const INSTANT_STATUS = 'confirmed' // Book now is confirmed right away. Use 'pending' if Pros should accept first.
-const INSTANT_FEE_PERCENT = 10
+
 // Columns that may not exist in every version of your bookings table. If one is missing we skip it.
 const OPTIONAL = ['is_instant', 'recurrence_group', 'end_time', 'recurring', 'is_recurring', 'family_notes', 'instant_book', 'platform_fee_percent', 'notes']
 

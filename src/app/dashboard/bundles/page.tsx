@@ -1,17 +1,19 @@
 'use client'
 
+import { SERVICES } from '@/lib/services'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-const SERVICES = [
-  'Childcare',
-  'Parent Support',
-  'House Refresh',
-  'Laundry & Dishes',
-  'Simple Meal Prep',
-  'Errands',
-  'Party Help',
-  'Tutoring'
+
+const PRESETS: [string, string[]][] = [
+  ['After-School Reset', ['Childcare', 'House Refresh']],
+  ['Date Night Plus', ['Childcare', 'Simple Meal Prep', 'Laundry & Dishes']],
+  ['Sunday Reset', ['Laundry & Dishes', 'Simple Meal Prep', 'House Refresh']],
+  ['Party Helper', ['Party Help', 'Childcare']],
+  ['Pet Parent Combo', ['Pet Sitting', 'Dog Walking', 'Doo-Doo Duty']],
+  ['Vacation Watch', ['House Sitting', 'Pet Sitting', 'Trash Can Service']],
+  ['Curb and Yard', ['Trash Can Service', 'Doo-Doo Duty']],
+  ['Restful Night', ['Overnight Care', 'Simple Meal Prep']],
 ]
 
 export default function BundlesPage() {
@@ -41,6 +43,17 @@ export default function BundlesPage() {
       <p className="text-muted mb-6">
         Pick the help you need and we’ll find Pros who offer those services.
       </p>
+
+      <p className="text-sm font-medium mb-3">Popular bundles</p>
+      <div className="grid sm:grid-cols-2 gap-3 mb-6">
+        {PRESETS.map(([title, list]) => (
+          <button key={title} type="button" onClick={() => { setName(title); setSelected(list) }} aria-pressed={name === title}
+            className={`text-left rounded-2xl border p-4 ${name === title ? 'border-matcha bg-sage-soft' : 'border-line bg-surface'}`}>
+            <span className="block font-semibold text-sm">{title}</span>
+            <span className="block text-xs text-muted mt-1">{list.join(', ')}</span>
+          </button>
+        ))}
+      </div>
 
       <div className="mb-6">
         <label className="block text-sm font-medium mb-1">Bundle name (optional)</label>

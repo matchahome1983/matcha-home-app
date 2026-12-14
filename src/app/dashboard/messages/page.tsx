@@ -72,7 +72,7 @@ function MessagesContent() {
     setSending(true); setErr('')
     const { error } = await supabase.from('messages').insert({ sender_id: me.id, receiver_id: withUser, content: body })
     setSending(false)
-    if (error) setErr('Message not sent. Please try again.'); else setText('')
+    if (error) setErr(error.code === '42501' ? 'To message a Pro before booking, upgrade to Plus.' : 'Message not sent. Please try again.'); else setText('')
   }
 
   const unread = (c: any) => { if (c.mine) return false; try { return Date.parse(c.at) > Number(localStorage.getItem(seenKey(c.id)) || 0) } catch { return false } }

@@ -1,7 +1,7 @@
+import { SERVICES } from '@/lib/services'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
-const SERVICES = ['Childcare', 'Parent Support', 'Household', 'Errands', 'Laundry & Dishes', 'Simple Meal Prep', 'Party Help']
 const fallback = (text: string) => ({ service: null, people: null, location: null, timePreference: null, keywords: text.split(/\s+/).filter(w => w.length > 2).slice(0, 8) })
 
 // Turns "someone Saturday morning for my two kids" into search filters.
