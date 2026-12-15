@@ -49,8 +49,8 @@ export default function BookingDetailPage() {
       const { data: ev } = await supabase.from('booking_events').select('*').eq('booking_id', String(id)).order('created_at')
       setEvents(ev || [])
       if (user.id === bk.client_id) {
-        const { data: rv } = await supabase.from('reviews').select('id').eq('booking_id', bk.id).eq('reviewer_id', user.id).maybeSingle()
-        setReviewed(!!rv)
+        const { data: rvs } = await supabase.from('reviews').select('*').eq('booking_id', bk.id)
+        setReviewed((rvs || []).some((r: any) => r.reviewer_id === user.id || r.client_id === user.id))
         const { data: cm } = await supabase.from('circle_members').select('pro_id').eq('client_id', user.id).eq('pro_id', bk.pro_id).maybeSingle()
         setInCircle(!!cm)
       }

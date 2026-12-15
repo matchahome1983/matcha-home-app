@@ -1,5 +1,7 @@
 'use client'
 
+import { submitReview } from '@/lib/reviews'
+
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -17,13 +19,7 @@ export default function ReviewForm({ bookingId, proId }: { bookingId: string; pr
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    const { error } = await supabase.from('reviews').insert({
-      booking_id: bookingId,
-      pro_id: proId,
-      reviewer_id: user.id,
-      rating,
-      comment,
-    })
+    const { error } = await submitReview(supabase, { bookingId, proId, userId: user.id, rating, comment })
 
     setLoading(false)
     if (error) {
