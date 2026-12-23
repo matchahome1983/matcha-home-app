@@ -22,6 +22,11 @@ function ics(b: any, who: string) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = 'matcha-home-booking.ics'; a.click()
 }
 
+add  const [emergency,setEmergency]=useState(false)  ; replace the amber "inside the free
+   cancellation window" paragraph with  <CancelQuote bookingId={String(id)} emergency={emergency} onEmergency={setEmergency}/>  ;
+   and pass  p_emergency: emergency  in the supabase.rpc('cancel_booking', ...) call. Also show CANCEL_POLICY on the booking confirm screen.
+
+
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>()
   const supabase = createClient()
