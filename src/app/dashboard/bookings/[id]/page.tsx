@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import SafetyActions, { EmergencyNote } from '@/components/safety-actions'
 import CircleHeart from '@/components/circle-heart'
 import AddressCard from '@/components/address-card'
+import CancelQuote from '@/components/cancel-quote'
 import ReviewForm from '../review-form'
 import { CANCEL_POLICY, FREE_CANCEL_HOURS } from '@/lib/policy'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
@@ -22,11 +23,6 @@ function ics(b: any, who: string) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = 'matcha-home-booking.ics'; a.click()
 }
 
-add  const [emergency,setEmergency]=useState(false)  ; replace the amber "inside the free
-   cancellation window" paragraph with  <CancelQuote bookingId={String(id)} emergency={emergency} onEmergency={setEmergency}/>  ;
-   and pass  p_emergency: emergency  in the supabase.rpc('cancel_booking', ...) call. Also show CANCEL_POLICY on the booking confirm screen.
-
-
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>()
   const supabase = createClient()
@@ -41,6 +37,7 @@ export default function BookingDetailPage() {
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [shareUrl, setShareUrl] = useState('')
+  const [emergency, setEmergency] = useState(false)
 
   const load = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -158,10 +155,10 @@ export default function BookingDetailPage() {
           <div className={card}>
             <h2 className="font-semibold mb-1">Cancel this booking</h2>
             <p className="text-sm text-muted mb-1">{CANCEL_POLICY}</p>
-            {late && <p className="text-sm text-amber-800 bg-amber-50 rounded-xl px-3 py-2 my-3">This is inside the free cancellation window, so it will be marked as a late cancellation.</p>}
+            <CancelQuote bookingId={String(id)} emergency={emergency} onEmergency={setEmergency} />
             <div className="flex flex-wrap gap-2 mt-3">
               <select aria-label="Reason" value={reason} onChange={e => setReason(e.target.value)} className="border border-line bg-surface rounded-xl px-3 py-2 text-sm">{REASONS.map(r => <option key={r}>{r}</option>)}</select>
-              <button disabled={busy} onClick={() => confirm('Cancel this booking?') && run(() => supabase.rpc('cancel_booking', { p_booking: String(id), p_reason: reason }), 'Booking cancelled.')} className="border border-red-300 text-red-700 px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-50">Cancel booking</button>
+              <button disabled={busy} onClick={() => confirm('Cancel this booking?') && run(() => supabase.rpc('cancel_booking', { p_booking: String(id), p_reason: reason, p_emergency: emergency }), 'Booking cancelled.')} className="border border-red-300 text-red-700 px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-50">Cancel booking</button>
             </div>
           </div>
         )}
