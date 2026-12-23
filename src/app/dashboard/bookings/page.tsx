@@ -6,7 +6,11 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
 
-const STATUS: Record<string, string> = { pending: 'bg-amber-100 text-amber-800', confirmed: 'bg-green-100 text-green-800', completed: 'bg-sage-soft text-matcha' }
+const STATUS: Record<string, string> = {
+  pending: 'bg-amber-100 text-amber-800', confirmed: 'bg-green-100 text-green-800', completed: 'bg-sage-soft text-matcha',
+  cancelled: 'bg-red-100 text-red-800', declined: 'bg-red-100 text-red-800', expired: 'bg-surface-subtle text-muted',
+}
+const LATE = ['late', 'very_late', 'pro_late']
 
 export default function BookingsPage() {
   const router = useRouter()
@@ -32,12 +36,16 @@ export default function BookingsPage() {
   const isUpcoming = (b: any) => ['pending', 'confirmed'].includes(b.status) && Date.parse(b.start_time) > now - 6 * 3600000
   const list = (rows || []).filter(b => (tab === 'upcoming' ? isUpcoming(b) : !isUpcoming(b)))
   const today = ymdInTz(now)
+  const counts = { upcoming: (rows || []).filter(isUpcoming).length, past: (rows || []).filter(b => !isUpcoming(b)).length }
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-3xl sm:text-4xl font-semibold">Bookings</h1>
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="text-3xl sm:text-4xl font-semibold">Bookings</h1>
+        <Link href="/dashboard/ledger" className="text-sm font-semibold text-matcha pb-1">History and CSV</Link>
+      </div>
       <div role="tablist" className="flex gap-2 mt-5 mb-5">
-        {(['upcoming', 'past'] as const).map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`px-5 py-2 rounded-full text-sm font-semibold capitalize ${tab === t ? 'bg-matcha text-matcha-foreground' : 'bg-surface-subtle text-ink'}`}>{t}</button>)}
+        {(['upcoming', 'past'] as const).map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`px-5 py-2 rounded-full text-sm font-semibold capitalize ${tab === t ? 'bg-matcha text-matcha-foreground' : 'bg-surface-subtle text-ink'}`}>{t}{rows ? ` (${counts[t]})` : ''}</button>)}
       </div>
       {rows === null ? <div className="space-y-3"><div className="skeleton h-24" /><div className="skeleton h-24" /></div>
         : list.length === 0 ? (
@@ -49,16 +57,20 @@ export default function BookingsPage() {
           <div className="space-y-3">
             {list.map(b => {
               const s = Date.parse(b.start_time); const mine = b.client_id === uid
+              const late = b.status === 'cancelled' && LATE.includes(b.cancel_tier)
               return (
                 <div key={b.id} className="bg-surface border border-line rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4 hover:shadow-md transition-shadow">
                   <Link href={`/dashboard/bookings/${b.id}`} className="flex-1 min-w-0">
                     <p className="font-semibold truncate">{b.other?.full_name || (mine ? 'Pro' : 'Client')}</p>
                     <p className="text-sm text-muted">{dayLabel(ymdInTz(s), today)} · {formatTimeMs(s)}{b.end_time ? `–${formatTimeMs(Date.parse(b.end_time))}` : ''}</p>
                   </Link>
-                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full w-fit capitalize ${STATUS[b.status] || 'bg-surface-subtle text-muted'}`}>{b.status.replace('_', ' ')}</span>
+                  <div className="flex flex-wrap gap-2">
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full w-fit capitalize ${STATUS[b.status] || 'bg-surface-subtle text-muted'}`}>{b.status.replace('_', ' ')}</span>
+                    {late && <span className="text-xs font-semibold px-2.5 py-1 rounded-full w-fit bg-amber-100 text-amber-800">Late cancel</span>}
+                  </div>
                   <div className="flex gap-4 text-sm font-semibold text-matcha">
                     <Link href={`/dashboard/bookings/${b.id}`}>Details</Link>
-                    <Link href={`/dashboard/messages?with=${b.other?.id}`}>Message</Link>
+                    {b.other?.id && <Link href={`/dashboard/messages?with=${b.other.id}`}>Message</Link>}
                     {mine && !isUpcoming(b) && <Link href={`/dashboard/pro/${b.pro_id}`}>Book again</Link>}
                   </div>
                 </div>
