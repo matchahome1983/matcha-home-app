@@ -66,6 +66,13 @@ export default function AvailabilityCalendar({
   const [monthKey, setMonthKey] = useState(todayYmd.slice(0, 7))
   const [selectedYmd, setSelectedYmd] = useState('')
   const [selection, setSelection] = useState<Selection>(null)
+
+  // When a time or "Book now" is picked, the form opens below the calendar. Scroll it into view so the tap visibly does something.
+  useEffect(() => {
+    if (!selection) return
+    const t = setTimeout(() => document.getElementById('booking-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+    return () => clearTimeout(t)
+  }, [selection])
   const [liveNow, setLiveNow] = useState(!!availableNow)
   const [etaLive, setEtaLive] = useState<Eta | null>(eta)
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
@@ -240,6 +247,23 @@ export default function AvailabilityCalendar({
               Instant Book is a Plus feature
             </a>
           )}
+        </div>
+      )}
+
+      {selection?.mode === 'instant' && nowEta && (
+        <div id="booking-form" className="scroll-mt-24">
+        <BookingRequestForm
+          key={`i-${instantDuration}`}
+          proId={proId}
+          mode="instant"
+          durationMin={instantDuration}
+          summary="Starts as soon as the Pro arrives"
+          etaLow={nowEta.low}
+          etaHigh={nowEta.high}
+          clientCoords={coords}
+          defaultNotes={defaultNotes}
+          onCancel={() => setSelection(null)}
+        />
         </div>
       )}
 
@@ -439,6 +463,7 @@ export default function AvailabilityCalendar({
       </div>
 
       {selection?.mode === 'scheduled' && (
+        <div id="booking-form" className="scroll-mt-24">
         <BookingRequestForm
           key={`s-${selection.startMs}-${durationMin}`}
           proId={proId}
@@ -453,22 +478,9 @@ export default function AvailabilityCalendar({
           )}`}
           onCancel={() => setSelection(null)}
         />
+        </div>
       )}
 
-      {selection?.mode === 'instant' && nowEta && (
-        <BookingRequestForm
-          key={`i-${instantDuration}`}
-          proId={proId}
-          mode="instant"
-          durationMin={instantDuration}
-          summary="Starts as soon as the Pro arrives"
-          etaLow={nowEta.low}
-          etaHigh={nowEta.high}
-          clientCoords={coords}
-          defaultNotes={defaultNotes}
-          onCancel={() => setSelection(null)}
-        />
-      )}
     </div>
   )
 }
