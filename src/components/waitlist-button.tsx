@@ -1,23 +1,30 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-// "Tell me when this Pro has openings." The Pro's availability changes trigger a notification.
-export default function WaitlistButton({ proId }: { proId: string }) {
-  const [state, setState] = useState<'idle' | 'busy' | 'on' | 'error'>('idle')
-  async function join() {
-    setState('busy')
-    const { data, error } = await createClient().rpc('join_waitlist', { p_pro: proId })
-    setState(error || (data !== 'ok' && data !== 'already') ? 'error' : 'on')
+// "Tell me when there is an opening." Sits under the booking calendar.
+export default function WaitlistButton({ proId, name }: { proId: string; name?: string }) {
+  const [on, setOn] = useState<boolean | null>(null)
+  const [msg, setMsg] = useState('')
+  const who = name || 'this Pro'
+  useEffect(() => {
+    const sb = createClient()
+    sb.rpc('my_waitlist').then(({ data }: any) => setOn(!!(data || []).find((r: any) => r.pro_id === proId)))
+  }, [proId])
+  async function toggle() {
+    const sb = createClient(); setMsg('')
+    if (on) { await sb.rpc('leave_waitlist', { p_pro: proId }); setOn(false); return }
+    const { data, error } = await sb.rpc('join_waitlist', { p_pro: proId })
+    if (error || data !== 'ok') setMsg(error ? 'Could not join. Try again.' : data); else setOn(true)
   }
-  if (state === 'on') return <p role="status" className="text-sm font-medium text-matcha">You’re on the list. We’ll notify you when this Pro adds times.</p>
+  if (on === null) return null
   return (
-    <div>
-      <button onClick={join} disabled={state === 'busy'} className="border border-matcha text-matcha font-semibold px-4 py-2 rounded-full text-sm disabled:opacity-50">
-        {state === 'busy' ? 'Adding…' : 'Notify me when times open'}
-      </button>
-      {state === 'error' && <p role="alert" className="text-xs text-red-700 mt-2">Could not add you. Please try again.</p>}
+    <div className="mt-4 bg-surface-subtle border border-line rounded-2xl p-4 text-sm">
+      <p className="font-medium">{on ? `You are on ${who}'s waitlist.` : 'Do not see a time that works?'}</p>
+      <p className="text-muted mt-0.5">{on ? 'We will notify you the moment a time opens up.' : `Join the waitlist and we will tell you when ${who} has an opening.`}</p>
+      <button onClick={toggle} className={`mt-3 rounded-full px-4 py-2 font-semibold ${on ? 'border border-line' : 'bg-matcha text-matcha-foreground'}`}>{on ? 'Leave waitlist' : 'Join waitlist'}</button>
+      {msg && <p role="alert" className="text-red-700 mt-2">{msg}</p>}
     </div>
   )
 }

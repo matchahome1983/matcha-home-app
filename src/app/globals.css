@@ -94,3 +94,11 @@ html[data-theme="dark"] .text-amber-700, html[data-theme="dark"] .text-amber-900
 html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background-color: var(--surface); color: var(--ink); border-color: var(--line); }
 html[data-theme="dark"] ::placeholder { color: var(--muted); }
 html[data-theme="dark"] img.logo-invert { filter: none; }
+
+/* v10.1 polish: softer depth, calmer motion, nicer selection */
+::selection { background: var(--sage-soft); color: var(--ink); }
+article, section > .bg-surface { transition: box-shadow .2s ease, transform .2s ease; }
+.shadow-xs { box-shadow: 0 1px 2px rgb(22 33 26 / 0.06); }
+html { scroll-behavior: smooth; }
+html[data-theme="dark"] .from-sage-soft { --tw-gradient-from: var(--sage-soft); }
+@media (max-width: 640px) { input, select, textarea { font-size: 16px; } }  /* stops iPhone zoom on focus */

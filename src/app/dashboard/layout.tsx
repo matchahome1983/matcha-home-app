@@ -1,5 +1,6 @@
 'use client'
 
+import CompareBar from '@/components/compare-bar'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
@@ -108,6 +109,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-12 w-full">{children}</main>
 
+      <CompareBar />
       <footer className="hidden md:block border-t border-line py-6 text-center text-xs text-muted">
         <p>Matcha Home connects clients with independent Pros. No employment relationship is created.</p>
         <p className="mt-1">© {new Date().getFullYear()} Matcha Home</p>

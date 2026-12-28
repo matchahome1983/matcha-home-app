@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import AddToCircleButton from './add-to-circle-button'
+import TrackView from '@/components/track-view'
 import PriceEstimate from '@/components/price-estimate'
 import AvailabilityCalendar from './availability-calendar'
 import SafetyActions from '@/components/safety-actions'
@@ -45,6 +46,16 @@ export default async function ProProfilePage({ params, searchParams }: { params:
   let me: any = null
   if (user) me = (await supabase.from('profiles').select('*').eq('id', user.id).single()).data
 
+  // Lite families chat once they have asked for or booked a visit; Plus can ask questions first.
+  let canMessage = !user || me?.role !== 'client' || hasPlus(me)
+  if (!canMessage && user) {
+    const [b, r] = await Promise.all([
+      supabase.from('bookings').select('id', { head: true, count: 'exact' }).eq('client_id', user.id).eq('pro_id', pro.id),
+      supabase.from('booking_requests').select('id', { head: true, count: 'exact' }).eq('client_id', user.id).eq('pro_id', pro.id),
+    ])
+    canMessage = (b.count || 0) + (r.count || 0) > 0
+  }
+
   let services: string[] = []
   for (const sel of ['service_name, services(name)', 'services(name)', 'service_name']) {
     const r = await supabase.from('pro_services').select(sel).eq('pro_id', pro.id)
@@ -53,7 +64,11 @@ export default async function ProProfilePage({ params, searchParams }: { params:
   const { data: rateRows } = await supabase.from('pro_services').select('service_name, rates').eq('pro_id', pro.id)
   const rates: Record<string, Record<string, string>> = Object.fromEntries((rateRows || []).filter((r: any) => r.service_name).map((r: any) => [r.service_name, r.rates || {}]))
   const { data: certs } = await supabase.from('pro_certifications').select('certifications(name)').eq('pro_id', pro.id)
-  const { data: reviews } = await supabase.rpc('get_pro_reviews', { pro: pro.id })
+  if (user && user.id !== pro.id) await supabase.rpc('record_profile_view', { p_pro: pro.id })
+  const full = await supabase.rpc('pro_reviews_full', { p_pro: pro.id })
+  const { data: reviews } = full.error ? await supabase.rpc('get_pro_reviews', { pro: pro.id }) : { data: full.data }
+  const { data: topRows } = await supabase.rpc('top_pros', { p_ids: [pro.id] })
+  const isTop = !!topRows?.length
   const { data: trustRows } = await supabase.rpc('pro_trust_stats', { p_pro_ids: [pro.id] })
   const trust = (trustRows as any[] | null)?.[0]
   const { data: avgRating } = await supabase.rpc('get_average_rating', { pro_id: pro.id })
@@ -99,13 +114,16 @@ export default async function ProProfilePage({ params, searchParams }: { params:
           {Number(neighborCount) > 0 && <span className="bg-sage-soft text-matcha text-xs font-semibold px-3 py-1 rounded-full">Recommended by {neighborCount} neighbor{Number(neighborCount) > 1 ? 's' : ''}</span>}
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-muted">
+          {isTop && <span className="font-semibold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">★ Top Pro</span>}
           {pro.years_experience ? <span>{pro.years_experience}+ years of experience</span> : null}
           {pro.families_helped ? <span>Helped {pro.families_helped} families</span> : null}
         </div>
         {pro.bio && <p className="mt-4 leading-relaxed">{pro.bio}</p>}
         <div className="flex flex-wrap gap-3 mt-5">
-          <Link href={`/dashboard/messages?with=${pro.id}`} className="inline-block border border-matcha text-matcha font-semibold px-5 py-2 rounded-full text-sm">Message {first}</Link>
-          <AddToCircleButton proId={pro.id} />
+          {canMessage
+            ? <Link href={`/dashboard/messages?with=${pro.id}`} className="inline-block border border-matcha text-matcha font-semibold px-5 py-2 rounded-full text-sm">Message {first}</Link>
+            : <Link href="/dashboard/plus" className="inline-block border border-line text-muted font-medium px-5 py-2 rounded-full text-sm" title="Plus lets you ask questions before you book">Message {first} · Plus</Link>}
+          <AddToCircleButton proId={pro.id} isPlus={hasPlus(me)} />
         </div>
       </section>
 
@@ -152,6 +170,7 @@ export default async function ProProfilePage({ params, searchParams }: { params:
             <div key={i} className="border-b border-line last:border-0 py-3">
               <p className="font-medium">{r.rating}/5 · {r.reviewer_name}</p>
               {r.comment && <p className="text-sm text-muted mt-1">{r.comment}</p>}
+              {r.pro_reply && <div className="mt-2 ml-4 pl-3 border-l-2 border-matcha/40"><p className="text-xs font-semibold text-matcha">Reply from {first}</p><p className="text-sm mt-0.5">{r.pro_reply}</p></div>}
             </div>
           )) : <p className="text-sm text-muted">No reviews yet. Reviews appear after a completed booking.</p>}
         </section>
@@ -159,6 +178,7 @@ export default async function ProProfilePage({ params, searchParams }: { params:
         {user && user.id !== pro.id && <SafetyActions userId={pro.id} userName={pro.full_name} />}
       </div>
 
+      <TrackView id={pro.id} />
       {/* Phones only: a button that follows the scroll and jumps to booking */}
       <a href="#book" className="lg:hidden fixed left-4 right-4 bottom-20 z-30 text-center bg-matcha text-matcha-foreground font-semibold py-3 rounded-full shadow-lg">Book {first}</a>
     </div>

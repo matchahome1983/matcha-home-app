@@ -4,8 +4,16 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ChevronRight, Plus, Ticket, Users } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { usePlan } from '@/lib/use-plan'
+import UpgradeGate from '@/components/upgrade-gate'
 
 export default function NeighborsPage() {
+  const plan = usePlan()
+  if (!plan.loading && !plan.plus && plan.role !== 'admin') return <UpgradeGate title="Neighbor Circles" why="Share trusted Pros with families nearby and see who they recommend." perks={['Create a Circle for your street or school','Join with an invite code','See Pros your neighbors already trust']} />
+  return <Inner />
+}
+
+function Inner() {
   const supabase = createClient()
   const [circles, setCircles] = useState<any[]>([])
   const [loading, setLoading] = useState(true)

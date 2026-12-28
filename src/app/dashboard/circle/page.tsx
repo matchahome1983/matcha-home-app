@@ -2,11 +2,19 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { usePlan } from '@/lib/use-plan'
+import UpgradeGate from '@/components/upgrade-gate'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 
 export default function CirclePage() {
+  const plan = usePlan()
+  if (!plan.loading && !plan.plus && plan.role !== 'admin') return <UpgradeGate title="Your Circle" why="Save the Pros your family trusts, see them first, and rebook in two taps." perks={['Heart any Pro to add them to your Circle','Search "In my Circle" to see only your people','Neighbors can see who you recommend']} />
+  return <Inner />
+}
+
+function Inner() {
   const [members, setMembers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const router = useRouter()

@@ -2,7 +2,7 @@
 
 import { INSTANT_FEE_PERCENT } from '@/lib/policy'
 import { createClient } from '@/lib/supabase/server'
-import { hasPlus, isHidden } from '@/lib/plans'
+import { hasPlus, instantFee, isHidden } from '@/lib/plans'
 import { RECURRING_WEEKS } from '@/lib/policy'
 import {
   Busy, HORIZON_DAYS, MAX_DURATION_MIN, MIN_DURATION_MIN, STEP_MIN,
@@ -132,6 +132,8 @@ export async function createBooking(input: Input): Promise<BookingResult> {
   const hourly = Number((offered.find((r: any) => r.service_name === service)?.rates || {})['Per hour'])
   const estimatedTotal = Number.isFinite(hourly) && hourly > 0 && hourly < 1000 ? Math.round(hourly * (dur / 60) * 100) / 100 : null
 
+  const { data: payer } = await supabase.from('profiles').select('plan, trial_ends_at').eq('id', user.id).single()
+  const feePercent = instantFee(hasPlus(payer)) || INSTANT_FEE_PERCENT
   const group = input.isRecurring && !input.instant ? crypto.randomUUID() : null
   const build = (ms: number, instant: boolean) => {
     const row: Record<string, any> = {
@@ -141,7 +143,7 @@ export async function createBooking(input: Input): Promise<BookingResult> {
       recurring: !!input.isRecurring, is_recurring: !!input.isRecurring, recurrence_group: group,
       service, estimated_total: estimatedTotal,
     }
-    if (instant) { row.instant_book = true; row.is_instant = true; row.platform_fee_percent = INSTANT_FEE_PERCENT } // set here, never trusted from the browser
+    if (instant) { row.instant_book = true; row.is_instant = true; row.platform_fee_percent = feePercent } // set here, never trusted from the browser
     return row
   }
 

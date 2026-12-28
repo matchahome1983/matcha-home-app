@@ -11,3 +11,7 @@ export const rateFields = (s: string) =>
   : s === 'House Sitting' ? ['Per hour', 'Per night']
   : s === 'Overnight Care' ? ['Per night']
   : ['Per hour']
+
+// Friendly names shown to people. Saved data keeps the original names, so nothing breaks.
+const DISPLAY: Record<string, string> = { 'Doo-Doo Duty': 'Pet Waste Cleanup' }
+export const displayName = (s: string) => DISPLAY[s] || s

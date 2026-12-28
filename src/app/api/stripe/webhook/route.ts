@@ -55,6 +55,17 @@ export async function POST(req: Request) {
       case 'checkout.session.completed': {
         const s = event.data.object as Stripe.Checkout.Session
         if (s.subscription) await sync(await stripe().subscriptions.retrieve(String(s.subscription)))
+        if (s.metadata?.type === 'spotlight' && s.payment_status === 'paid' && s.metadata.pro_id) {
+          const days = s.metadata.days === '30' ? 30 : 7
+          const now = new Date()
+          // Stack after any spotlight still running, so buying twice never wastes days.
+          const { data: last } = await svc.from('spotlights').select('ends_at').eq('pro_id', s.metadata.pro_id).order('ends_at', { ascending: false }).limit(1)
+          const start = last?.[0] && new Date(last[0].ends_at) > now ? new Date(last[0].ends_at) : now
+          const end = new Date(start.getTime() + days * 86400000)
+          const { error: spErr } = await svc.from('spotlights').insert({ pro_id: s.metadata.pro_id, starts_at: start.toISOString(), ends_at: end.toISOString(), source: 'paid', stripe_session_id: s.id, amount_cents: s.amount_total })
+          if (spErr && spErr.code !== '23505') throw spErr
+          await svc.from('notifications').insert({ user_id: s.metadata.pro_id, title: 'Your Spotlight is live', body: `You are shown first to families for ${days} days.`, link: '/dashboard/spotlight' })
+        }
         break
       }
       case 'invoice.payment_failed': {

@@ -1,10 +1,13 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { INSTANT_FEE_PERCENT } from '@/lib/policy'
+import { instantFee } from '@/lib/plans'
+import { usePlan } from '@/lib/use-plan'
 
 export default function PriceEstimate({ proId }: { proId: string }) {
   const [options, setOptions] = useState<{ label: string; field: string; rate: number }[]>([])
+  const { plus } = usePlan()
+  const fee = instantFee(plus)
   const [pick, setPick] = useState(0)
   const [qty, setQty] = useState(1)
   useEffect(() => {
@@ -30,7 +33,7 @@ export default function PriceEstimate({ proId }: { proId: string }) {
         <input type="number" min="1" className={box} value={qty} onChange={e => setQty(Math.max(1, Number(e.target.value)))} />
       </label>
       <p className="mt-3 font-semibold">${total.toFixed(2)}</p>
-      <p className="text-xs text-muted">With Instant Book ({INSTANT_FEE_PERCENT}% fee): ${(total * (1 + INSTANT_FEE_PERCENT / 100)).toFixed(2)}. Estimate only; confirm the final price with your Pro.</p>
+      <p className="text-xs text-muted">With Instant Book ({fee}% fee): ${(total * (1 + fee / 100)).toFixed(2)}. Estimate only; confirm the final price with your Pro.</p>
     </div>
   )
 }

@@ -14,6 +14,12 @@ import { getPeople } from '@/lib/people'
 import LoyaltyCard from '@/components/loyalty-card'
 import ProSetupCard from '@/components/pro-setup-card'
 import ReviewPrompt from '@/components/review-prompt'
+import SpotlightRow from '@/components/spotlight-row'
+import PartnerCard from '@/components/partner-card'
+import RecentPros from '@/components/recent-pros'
+import { ServiceIcon, slugFromLabel } from '@/components/service-icon'
+import GetStartedCard from '@/components/get-started-card'
+import { displayName } from '@/lib/services'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
 
 function Row({ title, href, cards, empty }: { title: string; href?: string; cards: ProCardData[] | null; empty?: string }) {
@@ -92,22 +98,48 @@ export default function DashboardPage() {
   return (
     <div className="space-y-10">
       <ReviewPrompt />
-      <section className="max-w-5xl mx-auto w-full">
-        <h1 className="text-3xl sm:text-5xl font-semibold text-center mb-6 leading-tight">{first ? `Hi ${first}, who do you need today?` : 'Find trusted help for your home'}</h1>
-        <SearchBar services={services.length ? services : ['Childcare', 'Parent Support', 'Household', 'Errands']} />
-        <div className="flex flex-wrap justify-center gap-2.5 mt-6">
-          <Link href="/dashboard/search?now=1" className="bg-sage-soft text-matcha font-semibold text-sm px-5 py-2.5 rounded-full">Available now</Link>
-          {services.slice(0, 7).map(s => <Link key={s} href={`/dashboard/search?service=${encodeURIComponent(s)}`} className="bg-sage-soft text-matcha font-semibold text-sm px-5 py-2.5 rounded-full">{s}</Link>)}
+      <section className="relative max-w-6xl mx-auto w-full rounded-[2rem] bg-gradient-to-br from-sage-soft via-surface to-surface-subtle border border-line px-5 sm:px-10 py-8 sm:py-12 overflow-hidden">
+        <div aria-hidden className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-matcha/10 blur-3xl" />
+        <p className="relative text-sm font-semibold text-matcha text-center">Granite Bay and nearby</p>
+        <h1 className="relative text-3xl sm:text-5xl font-semibold text-center mt-1 mb-6 leading-tight">{first ? `Hi ${first}, who do you need today?` : 'Find trusted help for your home'}</h1>
+        <div className="relative"><SearchBar services={services.length ? services : ['Childcare', 'Parent Support', 'Household', 'Errands']} /></div>
+        <div className="relative flex flex-wrap justify-center gap-3 mt-5">
+          <Link href="/dashboard/match" className="bg-matcha text-matcha-foreground font-semibold text-sm px-6 py-3 rounded-full shadow-sm hover:bg-matcha-strong">Match me with a Pro</Link>
+          <Link href="/dashboard/search?now=1" className="bg-surface border border-line font-semibold text-sm px-6 py-3 rounded-full hover:bg-surface-subtle">Available now</Link>
         </div>
-        <div className="text-center mt-4"><Link href="/dashboard/bundles" className="inline-block border border-line bg-surface font-semibold text-sm px-6 py-3 rounded-2xl">Create a custom bundle</Link></div>
+        <ul className="relative flex flex-wrap justify-center gap-x-6 gap-y-1 mt-6 text-xs sm:text-sm text-muted"><li>✓ ID and background checked Pros</li><li>✓ Real reviews from local families</li><li>✓ Safety check-in on every visit</li></ul>
       </section>
+      {services.length > 0 && (
+        <section aria-label="Services" className="max-w-6xl mx-auto w-full">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {services.slice(0, 8).map(s => (
+              <Link key={s} href={`/dashboard/search?service=${encodeURIComponent(s)}`} className="bg-surface border border-line rounded-3xl p-4 flex items-center gap-3 hover:shadow-md hover:-translate-y-0.5 transition">
+                <span className="h-11 w-11 rounded-2xl bg-sage-soft text-matcha flex items-center justify-center shrink-0"><ServiceIcon slug={slugFromLabel(s)} /></span>
+                <span className="font-semibold text-sm leading-tight">{displayName(s)}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       {nextCard}
+      <GetStartedCard profile={profile} />
       <LoyaltyCard />
+      <SpotlightRow />
+      <RecentPros />
+      {profile && !hasPlus(profile) && <PartnerCard placement="home" />}
       {hasPlus(profile)
         ? <Row title="Available now" href="/dashboard/search?now=1" cards={now} empty="No Pros are available right now. Search by date and time above to see openings later." />
         : <div className="bg-surface border border-line rounded-2xl p-6 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Available now</h2><p className="text-sm text-muted mt-1">Seeing who can come right now, and Instant Book, are part of Plus.</p></div><Link href="/dashboard/settings" className="bg-matcha text-matcha-foreground font-semibold px-5 py-2.5 rounded-full text-sm">See Plus</Link></div>}
-      <Row title="Your Circle" href="/dashboard/circle" cards={circle} empty="Tap the heart on any Pro to save them here and book again in two taps." />
-      {(neighbors === null || neighbors.length > 0) && <Row title="Recommended by your neighbors" href="/dashboard/neighbors" cards={neighbors} />}
+      {hasPlus(profile) ? <>
+        <Row title="Your Circle" href="/dashboard/circle" cards={circle} empty="Tap the heart on any Pro to save them here and book again in two taps." />
+        {(neighbors === null || neighbors.length > 0) && <Row title="Recommended by your neighbors" href="/dashboard/neighbors" cards={neighbors} />}
+      </> : profile && (
+        <Link href="/dashboard/plus" className="block bg-sage-soft border border-matcha/20 rounded-3xl p-6 hover:shadow-md transition">
+          <p className="text-xs font-semibold uppercase tracking-wide text-matcha">Matcha Home Plus</p>
+          <h2 className="text-xl font-semibold mt-1">Keep your favorite Pros close</h2>
+          <p className="text-sm text-muted mt-1">Your Circle, Neighbor Circles, messaging before you book, half-price Instant Book and no ads. See what is included →</p>
+        </Link>
+      )}
     </div>
   )
 }

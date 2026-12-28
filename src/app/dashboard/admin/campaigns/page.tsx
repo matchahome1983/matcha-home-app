@@ -4,6 +4,13 @@ import { createClient } from '@/lib/supabase/client'
 
 const SEGMENTS: [string, string][] = [
   ['families_never_booked', 'Families who signed up but never booked'],
+  ['families_viewed_not_booked', 'Families who looked at Pros but never booked'],
+  ['families_inactive_30d', 'Families who have not booked in 30 days'],
+  ['families_repeat', 'Loyal families (3+ finished visits)'],
+  ['lite_families', 'Families on the free plan'],
+  ['plus_canceling', 'Plus members who are cancelling'],
+  ['pros_no_hours', 'Live Pros with no weekly hours'],
+  ['pros_top', 'Top Pros'],
   ['families_inactive_60d', 'Families who have not booked in 60 days'],
   ['plus_members', 'Plus members'],
   ['all_families', 'All families'],

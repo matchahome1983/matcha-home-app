@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-export default function AddToCircleButton({ proId }: { proId: string }) {
+export default function AddToCircleButton({ proId, isPlus = true }: { proId: string; isPlus?: boolean }) {
   const supabase = createClient()
   const [added, setAdded] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -33,9 +33,10 @@ export default function AddToCircleButton({ proId }: { proId: string }) {
 
   async function toggle() {
     if (!user) {
-      alert('Please log in')
+      window.location.href = '/login'
       return
     }
+    if (!isPlus && !added) { window.location.href = '/dashboard/plus'; return }
     setLoading(true)
 
     if (added) {
