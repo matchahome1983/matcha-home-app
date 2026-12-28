@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getPeople } from '@/lib/people'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import ApplyButton from './apply-button'
@@ -11,11 +12,13 @@ export default async function JobsPage() {
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single()
   const isPro = profile?.role === 'pro'
 
-  const { data: jobs } = await supabase
+  const { data: jobsRaw } = await supabase
     .from('job_posts')
-    .select('*, client:profiles!job_posts_client_id_fkey(full_name)')
+    .select('*')
     .eq('status', 'open')
     .order('created_at', { ascending: false })
+  const people = await getPeople(supabase, (jobsRaw || []).map((j: any) => j.client_id))
+  const jobs = (jobsRaw || []).map((j: any) => ({ ...j, client: people[j.client_id] ? { full_name: people[j.client_id].full_name } : null }))
 
   let applicationCounts: Record<string, number> = {}
   if (!isPro && jobs) {

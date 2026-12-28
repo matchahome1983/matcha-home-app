@@ -12,8 +12,8 @@ export async function applyProfileFromMetadata(supabase: any, user: any, avatarU
   if (error) return false
   const code = String(m.referral_code || '').trim().toUpperCase()
   if (code) {
-    const { data: ref } = await supabase.from('profiles').select('id').eq('referral_code', code).maybeSingle()
-    if (ref && ref.id !== user.id) await supabase.from('profiles').update({ referred_by: ref.id }).eq('id', user.id)
+    const { data: refId } = await supabase.rpc('referrer_for_code', { p_code: code })
+    if (refId && refId !== user.id) await supabase.from('profiles').update({ referred_by: refId }).eq('id', user.id)
   }
   return true
 }

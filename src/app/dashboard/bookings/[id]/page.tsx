@@ -4,10 +4,19 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { getPeople } from '@/lib/people'
 import SafetyActions, { EmergencyNote } from '@/components/safety-actions'
 import CircleHeart from '@/components/circle-heart'
 import AddressCard from '@/components/address-card'
 import CancelQuote from '@/components/cancel-quote'
+import DoorPin from '@/components/door-pin'
+import FamilyInfoCard from '@/components/family-info-card'
+import VisitFeed from '@/components/visit-feed'
+import SosButton from '@/components/sos-button'
+import IntakeForm from '@/components/intake-form'
+import BookingExtras from '@/components/booking-extras'
+import SafetyCheckin from '@/components/safety-checkin'
+import { CancelSeriesButton } from '@/components/series-and-same-day'
 import ReviewForm from '../review-form'
 import { CANCEL_POLICY, FREE_CANCEL_HOURS } from '@/lib/policy'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
@@ -46,8 +55,9 @@ export default function BookingDetailPage() {
     const { data: bk } = await supabase.from('bookings').select('*').eq('id', id).single()
     setB(bk)
     if (bk) {
-      const { data: p } = await supabase.from('profiles').select('id, full_name').eq('id', user.id === bk.pro_id ? bk.client_id : bk.pro_id).single()
-      setOther(p)
+      const oid = user.id === bk.pro_id ? bk.client_id : bk.pro_id
+      const p = (await getPeople(supabase, [oid]))[oid]
+      setOther(p ? { id: p.id, full_name: p.full_name } : null)
       const { data: ev } = await supabase.from('booking_events').select('*').eq('booking_id', String(id)).order('created_at')
       setEvents(ev || [])
       if (user.id === bk.client_id) {
@@ -162,6 +172,13 @@ export default function BookingDetailPage() {
             </div>
           </div>
         )}
+        {!isPro && !ended && <DoorPin bookingId={String(id)} />}
+        {isPro && b.status === 'confirmed' && <FamilyInfoCard bookingId={String(id)} />}
+        {isPro && b.status === 'confirmed' && <SafetyCheckin bookingId={String(id)} />}
+        <IntakeForm bookingId={String(id)} service={String(b.service || b.service_type || b.category || '')} canEdit={!isPro && !ended} />
+        {!isPro && active && <BookingExtras bookingId={String(id)} proId={b.pro_id} services={[]} />}
+        {!isPro && active && b.recurrence_group && <CancelSeriesButton group={String(b.recurrence_group)} />}
+        {(b.status === 'confirmed' || b.status === 'completed') && <VisitFeed bookingId={String(id)} isPro={isPro} canPost={isPro && b.status === 'confirmed'} />}
         {msg && <p role="status" className="text-sm">{msg}</p>}
       </div>
 
@@ -175,6 +192,7 @@ export default function BookingDetailPage() {
             {shareUrl && <p className="text-xs text-muted mt-2 break-all">{shareUrl}</p>}
           </div>
         )}
+        {b.status === 'confirmed' && <SosButton bookingId={String(id)} />}
         <EmergencyNote />
         {other && <SafetyActions userId={other.id} userName={other.full_name} bookingId={String(id)} />}
       </aside>

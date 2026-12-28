@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Send } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { getPeople } from '@/lib/people'
 
 const QUICK = ['On my way', 'Running 10 min late', 'Arrived', 'All done!']
 const seenKey = (id: string) => `seen:${id}`
@@ -54,13 +55,7 @@ function MessagesContent() {
       }
     })
     const ids = list.map((c) => c.id)
-    const { data: ps } = ids.length
-      ? await supabase
-          .from('profiles')
-          .select('id, full_name, avatar_url')
-          .in('id', ids)
-      : { data: [] as any[] }
-    const by = Object.fromEntries((ps || []).map((p: any) => [p.id, p]))
+    const by = await getPeople(supabase, ids)
     setConvos(
       list.map((c) => ({
         ...c,
@@ -82,11 +77,7 @@ function MessagesContent() {
     }
     let alive = true
     ;(async () => {
-      const { data: p } = await supabase
-        .from('profiles')
-        .select('id, full_name, avatar_url')
-        .eq('id', withUser)
-        .single()
+      const p = (await getPeople(supabase, [withUser]))[withUser] ?? null
       const { data } = await supabase
         .from('messages')
         .select('*')

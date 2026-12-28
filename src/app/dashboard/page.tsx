@@ -10,6 +10,8 @@ import { IconCalendar, IconChat, IconChevron } from '@/components/icons'
 import { ProCardData, loadProCards } from '@/lib/pro-data'
 import { useEffectiveRole } from '@/lib/view-as'
 import { hasPlus } from '@/lib/plans'
+import { getPeople } from '@/lib/people'
+import LoyaltyCard from '@/components/loyalty-card'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
 
 function Row({ title, href, cards, empty }: { title: string; href?: string; cards: ProCardData[] | null; empty?: string }) {
@@ -45,7 +47,7 @@ export default function DashboardPage() {
       const bk = await supabase.from('bookings').select('id, start_time, status, client_id, pro_id').eq(col, user.id).in('status', ['pending', 'confirmed'])
         .gte('start_time', new Date(Date.now() - 3600000).toISOString()).order('start_time').limit(1)
       const b = bk.data?.[0]
-      if (b) { const { data: o } = await supabase.from('profiles').select('full_name').eq('id', col === 'pro_id' ? b.client_id : b.pro_id).single(); setNext({ ...b, who: o?.full_name }) }
+      if (b) { const oid = col === 'pro_id' ? b.client_id : b.pro_id; const o = (await getPeople(supabase, [oid]))[oid]; setNext({ ...b, who: o?.full_name }) }
       if (me?.role === 'pro') {
         const { count } = await supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('pro_id', user.id).eq('status', 'pending'); setPending(count || 0)
       }
@@ -96,6 +98,7 @@ export default function DashboardPage() {
         <div className="text-center mt-4"><Link href="/dashboard/bundles" className="inline-block border border-line bg-surface font-semibold text-sm px-6 py-3 rounded-2xl">Create a custom bundle</Link></div>
       </section>
       {nextCard}
+      <LoyaltyCard />
       {hasPlus(profile)
         ? <Row title="Available now" href="/dashboard/search?now=1" cards={now} empty="No Pros are available right now. Search by date and time above to see openings later." />
         : <div className="bg-surface border border-line rounded-2xl p-6 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Available now</h2><p className="text-sm text-muted mt-1">Seeing who can come right now, and Instant Book, are part of Plus.</p></div><Link href="/dashboard/settings" className="bg-matcha text-matcha-foreground font-semibold px-5 py-2.5 rounded-full text-sm">See Plus</Link></div>}

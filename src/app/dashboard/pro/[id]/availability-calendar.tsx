@@ -47,6 +47,8 @@ interface Props {
   initialSlot?: number
   initialDuration?: number
   defaultNotes?: string
+  services?: string[]
+  rates?: Record<string, Record<string, string>>
 }
 
 export default function AvailabilityCalendar({
@@ -60,6 +62,8 @@ export default function AvailabilityCalendar({
   isPlus = false, initialSlot,
   initialDuration,
   defaultNotes,
+  services = [],
+  rates = {},
 }: Props) {
   const todayYmd = ymdInTz(serverNow)
   const [durationMin, setDurationMin] = useState(initialDuration && initialDuration >= 60 && initialDuration <= 480 && initialDuration % 30 === 0 ? initialDuration : 120)
@@ -255,6 +259,8 @@ export default function AvailabilityCalendar({
         <BookingRequestForm
           key={`i-${instantDuration}`}
           proId={proId}
+          services={services}
+          rates={rates}
           mode="instant"
           durationMin={instantDuration}
           summary="Starts as soon as the Pro arrives"
@@ -467,6 +473,8 @@ export default function AvailabilityCalendar({
         <BookingRequestForm
           key={`s-${selection.startMs}-${durationMin}`}
           proId={proId}
+          services={services}
+          rates={rates}
           mode="scheduled"
           startMs={selection.startMs}
           durationMin={durationMin}

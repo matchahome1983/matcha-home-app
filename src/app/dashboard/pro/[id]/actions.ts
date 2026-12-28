@@ -12,7 +12,7 @@ import {
 const INSTANT_STATUS = 'confirmed' // Book now is confirmed right away. Use 'pending' if Pros should accept first.
 
 // Columns that may not exist in every version of your bookings table. If one is missing we skip it.
-const OPTIONAL = ['is_instant', 'recurrence_group', 'end_time', 'recurring', 'is_recurring', 'family_notes', 'instant_book', 'platform_fee_percent', 'notes']
+const OPTIONAL = ['service', 'estimated_total', 'is_instant', 'recurrence_group', 'end_time', 'recurring', 'is_recurring', 'family_notes', 'instant_book', 'platform_fee_percent', 'notes']
 
 export type BookingResult =
   | { ok: true; proId: string; bookingId: string; extra?: { created: number; skipped: number } }
@@ -21,6 +21,7 @@ export type BookingResult =
 type Input = {
   proId: string; durationMin: number; startMs?: number; instant?: boolean; expectedLow?: number
   notes?: string; familyNotes?: string; isRecurring?: boolean
+  service?: string // one of the Pro's services; the estimate is worked out here, never taken from the browser
   address: string; accessNotes?: string
   clientLat?: number; clientLng?: number // the family's current location, only used to work out an arrival time
 }
@@ -64,7 +65,7 @@ export async function getArrivalEstimate(input: { proId: string; lat?: number; l
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { ok: false }
-  const { data: pro } = await supabase.from('profiles').select('*').eq('id', input.proId).eq('role', 'pro').single()
+  const { data: pro } = await supabase.from('pro_public').select('*').eq('id', input.proId).eq('role', 'pro').single()
   if (!pro || isHidden(pro) || !pro.available_now) return { ok: true, status: 'unavailable' }
   const nowMs = Date.now()
   const b = await loadBusy(supabase, pro.id, nowMs)
@@ -89,7 +90,7 @@ export async function createBooking(input: Input): Promise<BookingResult> {
   const familyNotes = String(input.familyNotes ?? '').slice(0, 300).trim()
   const nowMs = Date.now()
 
-  const { data: pro } = await supabase.from('profiles').select('*').eq('id', input.proId).eq('role', 'pro').single()
+  const { data: pro } = await supabase.from('pro_public').select('*').eq('id', input.proId).eq('role', 'pro').single()
   if (!pro) return { ok: false, error: 'We could not find that Pro.' }
   if (isHidden(pro)) return { ok: false, error: 'This Pro is taking a break and is not accepting bookings right now.' }
   const { data: isBlocked } = await supabase.rpc('is_blocked_between', { p_other: pro.id })
@@ -120,6 +121,17 @@ export async function createBooking(input: Input): Promise<BookingResult> {
     }
   }
 
+  // Which service, and a guide price from the Pro's own hourly rate. Families pay the Pro directly; this is an estimate only.
+  const { data: svcRows } = await supabase.from('pro_services').select('service_name, rates').eq('pro_id', pro.id)
+  const offered = (svcRows || []).filter((r: any) => r.service_name)
+  let service: string | null = null
+  if (offered.length) {
+    service = offered.find((r: any) => r.service_name === input.service)?.service_name ?? (offered.length === 1 ? offered[0].service_name : null)
+    if (!service) return { ok: false, error: 'Please choose which service you need.' }
+  }
+  const hourly = Number((offered.find((r: any) => r.service_name === service)?.rates || {})['Per hour'])
+  const estimatedTotal = Number.isFinite(hourly) && hourly > 0 && hourly < 1000 ? Math.round(hourly * (dur / 60) * 100) / 100 : null
+
   const group = input.isRecurring && !input.instant ? crypto.randomUUID() : null
   const build = (ms: number, instant: boolean) => {
     const row: Record<string, any> = {
@@ -127,6 +139,7 @@ export async function createBooking(input: Input): Promise<BookingResult> {
       start_time: new Date(ms).toISOString(), end_time: new Date(ms + dur * 60000).toISOString(),
       notes: notes || (instant ? 'Instant Book' : null), family_notes: familyNotes || null,
       recurring: !!input.isRecurring, is_recurring: !!input.isRecurring, recurrence_group: group,
+      service, estimated_total: estimatedTotal,
     }
     if (instant) { row.instant_book = true; row.is_instant = true; row.platform_fee_percent = INSTANT_FEE_PERCENT } // set here, never trusted from the browser
     return row

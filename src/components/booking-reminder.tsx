@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { getPeople } from '@/lib/people'
 import Link from 'next/link'
 
 export default function BookingReminder() {
@@ -18,7 +19,7 @@ export default function BookingReminder() {
 
       const { data } = await supabase
         .from('bookings')
-        .select('id, start_time, profiles!pro_id(full_name)')
+        .select('id, start_time, pro_id')
         .eq('client_id', user.id)
         .eq('status', 'confirmed')
         .gte('start_time', new Date().toISOString())
@@ -27,7 +28,7 @@ export default function BookingReminder() {
         .limit(1)
         .maybeSingle()
 
-      setUpcoming(data)
+      if (data) { const p = (await getPeople(supabase, [data.pro_id]))[data.pro_id]; setUpcoming({ ...data, profiles: { full_name: p?.full_name } }) } else setUpcoming(null)
     }
     check()
   }, [])

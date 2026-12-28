@@ -13,12 +13,15 @@ export default function CircleFeed() {
     async function load() {
       const { data } = await supabase
         .from('bookings')
-        .select('created_at, profiles!pro_id(id, full_name, city)')
+        .select('created_at, pro_id')
         .eq('status', 'completed')
         .order('created_at', { ascending: false })
         .limit(15)
 
-      setRecent(data || [])
+      const ids = [...new Set((data || []).map((r: any) => r.pro_id).filter(Boolean))]
+      const { data: pros } = ids.length ? await supabase.from('pro_public').select('id, full_name, city').in('id', ids) : { data: [] as any[] }
+      const by = Object.fromEntries((pros || []).map((p: any) => [p.id, p]))
+      setRecent((data || []).map((r: any) => ({ ...r, profiles: by[r.pro_id] })).filter((r: any) => r.profiles))
       setLoading(false)
     }
     load()

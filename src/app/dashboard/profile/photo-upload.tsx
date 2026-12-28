@@ -11,11 +11,12 @@ export default function PhotoUpload({ currentUrl, userId }: { currentUrl?: strin
   async function upload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    if (file.size > 5 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(file.type)) { alert('Please choose a JPG, PNG or WebP photo under 5 MB.'); e.target.value = ''; return }
     setUploading(true)
 
-    const fileExt = file.name.split('.').pop()
+    const fileExt = file.type.split('/')[1] === 'jpeg' ? 'jpg' : file.type.split('/')[1]
     const fileName = `${userId}-${Date.now()}.${fileExt}`
-    const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: true })
+    const { error: uploadError } = await supabase.storage.from('avatars').upload(fileName, file, { upsert: false, contentType: file.type })
 
     if (!uploadError) {
       const { data } = supabase.storage.from('avatars').getPublicUrl(fileName)

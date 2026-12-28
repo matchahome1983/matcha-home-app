@@ -59,7 +59,7 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
         let avatar: string | null = null
         if (photo) {
           const path = `${data.user.id}/avatar.jpg`
-          const { error: up } = await supabase.storage.from('avatars').upload(path, photo, { upsert: true })
+          const { error: up } = await supabase.storage.from('avatars').upload(path, photo, { upsert: true, contentType: photo.type })
           if (!up) avatar = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
         }
         await applyProfileFromMetadata(supabase, data.user, avatar)
@@ -144,7 +144,7 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
                     <summary className="cursor-pointer text-matcha">Have a referral code or a profile photo?</summary>
                     <div className="mt-3 space-y-3">
                       <input className={input} placeholder="Referral code" aria-label="Referral code" value={referral} onChange={e => setReferral(e.target.value.toUpperCase())} />
-                      <label className="block text-muted">Profile photo (optional)<input type="file" accept="image/*" className="block mt-1 text-sm" onChange={e => setPhoto(e.target.files?.[0] || null)} /></label>
+                      <label className="block text-muted">Profile photo (optional)<input type="file" accept="image/*" className="block mt-1 text-sm" onChange={e => { const f0 = e.target.files?.[0]; if (f0 && (f0.size > 5 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(f0.type))) { setError('Profile photo must be a JPG, PNG or WebP under 5 MB.'); e.target.value = ''; setPhoto(null); return } setPhoto(f0 || null) }} /></label>
                     </div>
                   </details>
                   <label className="flex items-start gap-2 text-sm text-muted">

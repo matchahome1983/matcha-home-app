@@ -29,7 +29,7 @@ export default async function ProProfilePage({ params, searchParams }: { params:
   const { slot, duration, people } = await searchParams
   const supabase = await createClient()
 
-  const { data: pro } = await supabase.from('profiles').select('*').eq('id', id).eq('role', 'pro').single()
+  const { data: pro } = await supabase.from('pro_public').select('*').eq('id', id).eq('role', 'pro').single()
   if (!pro) notFound()
   if (isHidden(pro)) {
     return (
@@ -50,6 +50,8 @@ export default async function ProProfilePage({ params, searchParams }: { params:
     const r = await supabase.from('pro_services').select(sel).eq('pro_id', pro.id)
     if (!r.error) { services = [...new Set<string>((r.data || []).map((s: any) => s.service_name || one(s.services)?.name).filter(Boolean))]; break }
   }
+  const { data: rateRows } = await supabase.from('pro_services').select('service_name, rates').eq('pro_id', pro.id)
+  const rates: Record<string, Record<string, string>> = Object.fromEntries((rateRows || []).filter((r: any) => r.service_name).map((r: any) => [r.service_name, r.rates || {}]))
   const { data: certs } = await supabase.from('pro_certifications').select('certifications(name)').eq('pro_id', pro.id)
   const { data: reviews } = await supabase.rpc('get_pro_reviews', { pro: pro.id })
   const { data: avgRating } = await supabase.rpc('get_average_rating', { pro_id: pro.id })
@@ -118,6 +120,8 @@ export default async function ProProfilePage({ params, searchParams }: { params:
           initialSlot={slot ? Number(slot) : undefined}
           initialDuration={duration ? Number(duration) * 60 : undefined}
           defaultNotes={people ? `Children: ${String(people).slice(0, 2)}` : ''}
+          services={Object.keys(rates)}
+          rates={rates}
         />
       </aside>
 

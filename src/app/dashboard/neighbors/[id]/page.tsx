@@ -31,12 +31,12 @@ export default function CircleDetailPage() {
       setCount(n || 0)
       const { data: r } = await supabase.from('circle_recommendations').select('*').eq('circle_id', id).order('created_at', { ascending: false })
       const ids = [...new Set((r || []).map((x: any) => x.pro_id))]
-      const { data: pros } = ids.length ? await supabase.from('profiles').select('id, full_name, city, hourly_rate').in('id', ids) : { data: [] as any[] }
+      const { data: pros } = ids.length ? await supabase.from('pro_public').select('id, full_name, city, hourly_rate').in('id', ids) : { data: [] as any[] }
       const byId = Object.fromEntries((pros || []).map((p: any) => [p.id, p]))
       setRecs((r || []).map((x: any) => ({ ...x, pro: byId[x.pro_id] })).filter((x: any) => x.pro))
       const { data: cm } = await supabase.from('circle_members').select('pro_id').eq('client_id', user.id)
       const mids = (cm || []).map((x: any) => x.pro_id)
-      const { data: mp } = mids.length ? await supabase.from('profiles').select('id, full_name').in('id', mids) : { data: [] as any[] }
+      const { data: mp } = mids.length ? await supabase.from('pro_public').select('id, full_name').in('id', mids) : { data: [] as any[] }
       setMine(mp || [])
     }
     setLoading(false)

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { getPeople } from '@/lib/people'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
 
 const STATUS: Record<string, string> = {
@@ -26,8 +27,7 @@ export default function BookingsPage() {
       setUid(user.id)
       const { data } = await supabase.from('bookings').select('*').or(`client_id.eq.${user.id},pro_id.eq.${user.id}`).order('start_time', { ascending: false }).limit(100)
       const ids = [...new Set((data || []).map((b: any) => (b.client_id === user.id ? b.pro_id : b.client_id)))]
-      const { data: ps } = ids.length ? await supabase.from('profiles').select('id, full_name, avatar_url').in('id', ids) : { data: [] as any[] }
-      const by = Object.fromEntries((ps || []).map((p: any) => [p.id, p]))
+      const by = await getPeople(supabase, ids as string[])
       setRows((data || []).map((b: any) => ({ ...b, other: by[b.client_id === user.id ? b.pro_id : b.client_id] })))
     })()
   }, [router])

@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { AppearanceCard, NotificationPrefsCard, PauseCard, PlanCard, ReferralCard } from '@/components/settings-cards'
+import { AppearanceCard, NotificationPrefsCard, PauseCard, ReferralCard } from '@/components/settings-cards'
+import BillingCard from '@/components/billing-card'
 
 export default function SettingsPage() {
   const supabase = createClient()
@@ -60,7 +61,7 @@ export default function SettingsPage() {
       </div>
 
       <AppearanceCard />
-      <PlanCard />
+      <BillingCard />
       <ReferralCard />
       <NotificationPrefsCard />
       <PauseCard />

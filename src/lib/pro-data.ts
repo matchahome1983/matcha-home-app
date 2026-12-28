@@ -26,7 +26,7 @@ async function loadServices(supabase: any, ids: string[]) {
 /** Loads Pros with real data: services, bookable times, rating, how often booked, Circle state and verification badges. */
 export async function loadProCards(supabase: any, opts: { availableNow?: boolean; ids?: string[]; limit?: number } = {}): Promise<ProCardData[]> {
   const { data: { user } } = await supabase.auth.getUser()
-  let q = supabase.from('profiles').select('*').eq('role', 'pro')
+  let q = supabase.from('pro_public').select('*').eq('role', 'pro')
   if (opts.availableNow) q = q.eq('available_now', true)
   if (opts.ids) { if (!opts.ids.length) return []; q = q.in('id', opts.ids) }
   const { data: prof } = await q

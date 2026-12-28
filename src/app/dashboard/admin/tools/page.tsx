@@ -1,0 +1,23 @@
+import Link from 'next/link'
+import { requireAdmin } from '@/lib/admin'
+
+const LINKS: [string, string, string][] = [
+  ['/dashboard/admin/metrics', 'Business metrics', 'Revenue, subscribers, churn, rebook rate'],
+  ['/dashboard/admin/documents', 'Review documents', 'Approve or reject Pro ID and background checks'],
+  ['/dashboard/admin/pipeline', 'Pro pipeline', 'Where each Pro is on the way to going live'],
+  ['/dashboard/admin/leads', 'Leads', 'People who left their details on the website'],
+  ['/dashboard/admin/campaigns', 'Email campaigns', 'Send marketing email to a group'],
+  ['/dashboard/admin/reports', 'Reports', 'Safety and conduct reports'],
+  ['/dashboard/admin/users', 'Users', 'Everyone on the platform'],
+]
+export default async function AdminTools() {
+  await requireAdmin()
+  return (
+    <div className="max-w-2xl space-y-5">
+      <h1 className="text-3xl sm:text-4xl font-semibold">Admin tools</h1>
+      <ul className="space-y-3">{LINKS.map(([h, t, n]) => (
+        <li key={h}><Link href={h} className="block bg-surface border border-line rounded-2xl p-4 hover:bg-surface-subtle"><p className="font-semibold">{t}</p><p className="text-sm text-muted">{n}</p></Link></li>
+      ))}</ul>
+    </div>
+  )
+}

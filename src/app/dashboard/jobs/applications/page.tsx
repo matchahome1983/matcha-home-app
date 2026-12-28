@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { getPeople } from '@/lib/people'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
@@ -14,11 +15,16 @@ export default async function ApplicationsPage() {
 
   const jobIds = jobs?.map(j => j.id) || []
 
-  const { data: applications } = await supabase
+  const { data: appsRaw } = await supabase
     .from('job_applications')
-    .select('*, pro:profiles!job_applications_pro_id_fkey(full_name, city, hourly_rate), job:job_posts(title)')
+    .select('*, job:job_posts(title)')
     .in('job_id', jobIds)
     .order('created_at', { ascending: false })
+  const proIds = [...new Set((appsRaw || []).map((a: any) => a.pro_id).filter(Boolean))]
+  const names = await getPeople(supabase, proIds as string[])
+  const { data: proRows } = proIds.length ? await supabase.from('pro_public').select('id, city, hourly_rate').in('id', proIds as string[]) : { data: [] as any[] }
+  const extra = Object.fromEntries((proRows || []).map((p: any) => [p.id, p]))
+  const applications = (appsRaw || []).map((a: any) => ({ ...a, pro: { full_name: names[a.pro_id]?.full_name, city: extra[a.pro_id]?.city, hourly_rate: extra[a.pro_id]?.hourly_rate } }))
 
   return (
     <div className="max-w-3xl mx-auto">

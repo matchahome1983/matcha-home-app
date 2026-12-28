@@ -55,8 +55,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     : [['/dashboard', 'Home'], ['/dashboard/search', 'Find Pros'], ['/dashboard/circle', 'Your Circle'], ['/dashboard/neighbors', 'Neighbors'], ['/dashboard/bookings', 'Bookings'], ['/dashboard/messages', 'Messages']]
   const more: [string, string][] = [
     ...(isPro ? [['/dashboard/profile', 'My profile'] as [string, string]] : [['/dashboard/neighbors', 'Neighbors'] as [string, string]]),
-    ...(isAdmin ? [['/dashboard/admin/users', 'Admin: users'] as [string, string], ['/dashboard/admin/reports', 'Admin: reports'] as [string, string]] : []),
-    ['/dashboard/notifications', 'Notifications'], ['/dashboard/referrals', 'Refer & earn'], ['/dashboard/settings', 'Settings'],
+    ...(isAdmin ? [['/dashboard/admin/users', 'Admin: users'] as [string, string], ['/dashboard/admin/reports', 'Admin: reports'] as [string, string], ['/dashboard/admin/tools', 'Admin: tools'] as [string, string]] : []),
+    ['/dashboard/more', 'Tools'], ['/dashboard/notifications', 'Notifications'], ['/dashboard/referrals', 'Refer & earn'], ['/dashboard/settings', 'Settings'],
   ]
   const on = (href: string) => (href === '/dashboard' ? pathname === href : pathname.startsWith(href))
   const initial = (profile?.full_name || '?')[0]?.toUpperCase()

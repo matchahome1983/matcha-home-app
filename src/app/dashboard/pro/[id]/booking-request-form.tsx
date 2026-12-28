@@ -16,16 +16,21 @@ interface Props {
   etaHigh?: number
   clientCoords?: { lat: number; lng: number } | null
   defaultNotes?: string
+  services?: string[]
+  rates?: Record<string, Record<string, string>>
   onCancel: () => void
 }
 
-export default function BookingRequestForm({ proId, mode, summary, durationMin, startMs, etaLow, etaHigh, clientCoords, defaultNotes = '', onCancel }: Props) {
+export default function BookingRequestForm({ proId, mode, summary, durationMin, startMs, etaLow, etaHigh, clientCoords, defaultNotes = '', services = [], rates = {}, onCancel }: Props) {
   const router = useRouter()
   const [address, setAddress] = useState('')
   const [accessNotes, setAccessNotes] = useState('')
   const [notes, setNotes] = useState(defaultNotes)
   const [familyNotes, setFamilyNotes] = useState('')
   const [isRecurring, setIsRecurring] = useState(false)
+  const [service, setService] = useState(services[0] || '')
+  const hourly = Number((rates[service] || {})['Per hour'])
+  const estimate = Number.isFinite(hourly) && hourly > 0 ? Math.round(hourly * (durationMin / 60) * 100) / 100 : null
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -40,7 +45,7 @@ export default function BookingRequestForm({ proId, mode, summary, durationMin, 
     try {
       const res = await createBooking({
         proId, durationMin, startMs, instant: mode === 'instant', expectedLow: mode === 'instant' ? eta.low : undefined,
-        notes, familyNotes, isRecurring: mode === 'scheduled' && isRecurring, address, accessNotes,
+        notes, familyNotes, isRecurring: mode === 'scheduled' && isRecurring, address, accessNotes, service: service || undefined,
         clientLat: clientCoords?.lat, clientLng: clientCoords?.lng,
       })
       if (res.ok) {
@@ -69,6 +74,19 @@ export default function BookingRequestForm({ proId, mode, summary, durationMin, 
         {!done && <button type="button" onClick={onCancel} className="text-sm text-muted underline">Change</button>}
       </div>
 
+      {services.length > 1 && (
+        <>
+          <label className="block text-sm font-medium mb-1" htmlFor="svc">What do you need help with?</label>
+          <select id="svc" value={service} onChange={e => setService(e.target.value)} className={field}>
+            {services.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </>
+      )}
+      {estimate !== null && (
+        <p className="text-sm bg-sage-soft rounded-xl px-3 py-2 mb-3">
+          Estimated total <b className="tabular-nums">${estimate.toFixed(2)}</b> <span className="text-muted">(${hourly.toFixed(2)}/hr x {durationMin / 60} {durationMin === 60 ? 'hour' : 'hours'}). You pay your Pro directly. Extras and travel are agreed with the Pro.</span>
+        </p>
+      )}
       <label className="block text-sm font-medium mb-1" htmlFor="addr">Address <span className="text-muted font-normal">(shared with your Pro only after they confirm)</span></label>
       <input id="addr" value={address} onChange={e => setAddress(e.target.value)} autoComplete="street-address" placeholder="Street, city" className={field} />
       <label className="block text-sm font-medium mb-1" htmlFor="acc">Parking or gate notes <span className="text-muted font-normal">(optional)</span></label>

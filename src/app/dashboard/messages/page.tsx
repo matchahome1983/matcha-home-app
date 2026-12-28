@@ -5,6 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { getPeople } from '@/lib/people'
 
 const QUICK = ['On my way', 'Running 10 min late', 'Arrived', 'All done!']
 const seenKey = (id: string) => `seen:${id}`
@@ -36,8 +37,7 @@ function MessagesContent() {
       if (!seen.has(id)) { seen.add(id); list.push({ id, last: m.content, at: m.created_at, mine: m.sender_id === me.id }) }
     })
     const ids = list.map(c => c.id)
-    const { data: ps } = ids.length ? await supabase.from('profiles').select('id, full_name, avatar_url').in('id', ids) : { data: [] as any[] }
-    const by = Object.fromEntries((ps || []).map((p: any) => [p.id, p]))
+    const by = await getPeople(supabase, ids)
     setConvos(list.map(c => ({ ...c, name: by[c.id]?.full_name || 'Member', avatar: by[c.id]?.avatar_url })))
   }, [me])
   useEffect(() => { loadConvos() }, [loadConvos])
@@ -46,7 +46,7 @@ function MessagesContent() {
     if (!me || !withUser) { setThread([]); setOther(null); return }
     let alive = true
     ;(async () => {
-      const { data: p } = await supabase.from('profiles').select('id, full_name, avatar_url').eq('id', withUser).single()
+      const p = (await getPeople(supabase, [withUser]))[withUser] ?? null
       const { data } = await supabase.from('messages').select('*')
         .or(`and(sender_id.eq.${me.id},receiver_id.eq.${withUser}),and(sender_id.eq.${withUser},receiver_id.eq.${me.id})`).order('created_at')
       if (!alive) return
