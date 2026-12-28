@@ -20,10 +20,13 @@ import { CancelSeriesButton } from '@/components/series-and-same-day'
 import ReviewForm from '../review-form'
 import { CANCEL_POLICY, FREE_CANCEL_HOURS } from '@/lib/policy'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
+import BookingStatus from '@/components/booking-status'
+
+// Same weekday and time, in the future: this visit plus whole weeks until it is at least a day away.
+function rebookSlot(startMs: number) { let t = startMs; const min = Date.now() + 86400000; while (t < min) t += 7 * 86400000; return t }
 
 const REASONS = ['Schedule conflict', 'Found other care', 'Pro unavailable', 'Emergency', 'Other']
 const LABEL: Record<string, string> = { on_my_way: 'Pro is on the way', arrived: 'Pro arrived', finished: 'Pro finished the visit', completed: 'Booking completed', cancelled: 'Booking cancelled', late_cancel: 'Cancelled late' }
-const STEPS = ['Requested', 'Confirmed', 'On the way', 'Arrived', 'Finished']
 
 function ics(b: any, who: string) {
   const f = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
@@ -93,7 +96,6 @@ export default function BookingDetailPage() {
   const start = Date.parse(b.start_time)
   const active = b.status === 'confirmed' || b.status === 'pending'
   const has = (t: string) => events.some(e => e.type === t)
-  const step = b.status === 'pending' ? 0 : has('finished') || b.status === 'completed' ? 4 : has('arrived') ? 3 : has('on_my_way') ? 2 : 1
   const ended = ['cancelled', 'declined', 'expired'].includes(b.status)
   const late = start - Date.now() < FREE_CANCEL_HOURS * 3600000
   const hours = b.end_time ? Math.max(1, Math.round((Date.parse(b.end_time) - start) / 3600000)) : 2
@@ -113,17 +115,12 @@ export default function BookingDetailPage() {
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-surface-subtle capitalize">{b.status.replace('_', ' ')}</span>
           </div>
-          {!ended && (
-            <ol className="mt-6 grid grid-cols-5 gap-1" aria-label="Booking progress">
-              {STEPS.map((s, i) => (
-                <li key={s} className="text-center"><div className={`h-1.5 rounded-full ${i <= step ? 'bg-matcha' : 'bg-line'}`} /><span className={`block mt-1.5 text-[11px] ${i <= step ? 'text-ink font-semibold' : 'text-muted'}`}>{s}</span></li>
-              ))}
-            </ol>
-          )}
+          <BookingStatus b={b} events={events} isPro={isPro} who={other?.full_name || ''} />
           <div className="flex flex-wrap gap-4 mt-5 text-sm font-semibold text-matcha">
             <Link href={`/dashboard/messages?with=${other?.id}`}>Message {other?.full_name?.split(' ')[0]}</Link>
             {!ended && <button onClick={() => ics(b, other?.full_name || 'Matcha Home')}>Add to calendar</button>}
-            {!isPro && (ended || b.status === 'completed') && <Link href={`/dashboard/pro/${b.pro_id}?duration=${hours}`}>Book again</Link>}
+            {!isPro && (ended || b.status === 'completed') && <Link href={`/dashboard/pro/${b.pro_id}?duration=${hours}&slot=${rebookSlot(start)}`} className="bg-matcha text-matcha-foreground px-4 py-2 rounded-xl">Rebook same time next week</Link>}
+            {!isPro && (ended || b.status === 'completed') && <Link href={`/dashboard/pro/${b.pro_id}?duration=${hours}`}>Pick another time</Link>}
           </div>
         </div>
 
@@ -153,13 +150,6 @@ export default function BookingDetailPage() {
             </div>
           </div>
         )}
-
-        <div className={card}>
-          <h2 className="font-semibold mb-3">Timeline</h2>
-          {events.length === 0 ? <p className="text-sm text-muted">Nothing yet. Updates will appear here.</p> : (
-            <ol className="space-y-2">{events.map(e => <li key={e.id} className="text-sm"><span className="font-medium">{LABEL[e.type] || e.type}</span><span className="text-muted"> · {formatTimeMs(Date.parse(e.created_at))}{e.note ? ` · ${e.note}` : ''}</span></li>)}</ol>
-          )}
-        </div>
 
         {active && (
           <div className={card}>

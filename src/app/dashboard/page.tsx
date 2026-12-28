@@ -12,6 +12,8 @@ import { useEffectiveRole } from '@/lib/view-as'
 import { hasPlus } from '@/lib/plans'
 import { getPeople } from '@/lib/people'
 import LoyaltyCard from '@/components/loyalty-card'
+import ProSetupCard from '@/components/pro-setup-card'
+import ReviewPrompt from '@/components/review-prompt'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
 
 function Row({ title, href, cards, empty }: { title: string; href?: string; cards: ProCardData[] | null; empty?: string }) {
@@ -78,6 +80,7 @@ export default function DashboardPage() {
         <div><p className="font-semibold">Available now</p><p className="text-sm text-muted">Let nearby families book you right away. Your exact location is never shared.</p></div>
         <AvailableNowToggle initialValue={!!profile.available_now} proId={profile.id} />
       </div>
+      <ProSetupCard profile={profile} />
       {nextCard}
       <div className="grid sm:grid-cols-2 gap-4">
         {[['/dashboard/requests', IconCalendar, pending ? `${pending} request${pending > 1 ? 's' : ''} waiting` : 'Requests', 'Accept or decline bookings'], ['/dashboard/availability', IconCalendar, 'Your schedule', 'Set your hours'], ['/dashboard/messages', IconChat, 'Messages', 'Talk to families'], ['/dashboard/bookings', IconCalendar, 'Bookings', 'Upcoming and past'], ['/dashboard/earnings', IconCalendar, 'Earnings', 'See what you have earned'], ['/dashboard/profile', IconChat, 'My profile', 'Services and rates']].map(([href, Icon, t, s]: any) => (
@@ -88,6 +91,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-10">
+      <ReviewPrompt />
       <section className="max-w-5xl mx-auto w-full">
         <h1 className="text-3xl sm:text-5xl font-semibold text-center mb-6 leading-tight">{first ? `Hi ${first}, who do you need today?` : 'Find trusted help for your home'}</h1>
         <SearchBar services={services.length ? services : ['Childcare', 'Parent Support', 'Household', 'Errands']} />

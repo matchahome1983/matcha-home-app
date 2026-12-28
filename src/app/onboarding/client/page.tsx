@@ -20,6 +20,10 @@ export default function ClientOnboarding() {
   const [oneTimeDuration, setOneTimeDuration] = useState('')
   const [oneTimeStart, setOneTimeStart] = useState('')
   const [loading, setLoading] = useState(false)
+  const [phone, setPhone] = useState('')
+  const [address, setAddress] = useState('')
+  const [zip, setZip] = useState('')
+  const [err, setErr] = useState('')
   const supabase = createClient()
   const router = useRouter()
 
@@ -35,11 +39,16 @@ export default function ClientOnboarding() {
   }
 
   async function handleSave() {
-    setLoading(true)
+    const digits = phone.replace(/\D/g, '')
+    if (digits.length < 10 || digits.length > 11) return setErr('Please enter a 10-digit mobile number so your Pro can reach you about a visit.')
+    if (address.trim().length < 8) return setErr('Please add your street address. It is shared with a Pro only after they confirm a visit.')
+    if (zip && !/^\d{5}$/.test(zip.trim())) return setErr('ZIP code should be 5 digits.')
+    setErr(''); setLoading(true)
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    if (!user) { setLoading(false); return setErr('Please log in again.') }
 
-    await supabase.from('profiles').update({
+    const { error: saveErr } = await supabase.from('profiles').update({
+      phone: digits.slice(-10), address: address.trim(), zip: zip.trim() || null,
       needs_childcare: needsChildcare,
       num_kids: numKids ? parseInt(numKids) : null,
       kids_ages: kidsAges || null,
@@ -55,8 +64,8 @@ export default function ClientOnboarding() {
       one_time_start: oneTimeStart || null,
     }).eq('id', user.id)
 
+    if (saveErr) { setLoading(false); return setErr('We could not save your answers: ' + saveErr.message + '. Please try again.') }
     router.push('/dashboard')
-    setLoading(false)
   }
 
   return (
@@ -64,7 +73,7 @@ export default function ClientOnboarding() {
       <div className="bg-surface rounded-2xl p-8 shadow-sm border border-line w-full max-w-lg">
         {/* Progress */}
         <div className="flex gap-1 mb-8">
-          {[1, 2, 3].map(i => (
+          {[1, 2, 3, 4].map(i => (
             <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-matcha' : 'bg-[#e8e0d5]'}`} />
           ))}
         </div>
@@ -219,6 +228,32 @@ export default function ClientOnboarding() {
 
             <div className="flex gap-3 mt-8">
               <button onClick={() => setStep(2)} className="flex-1 border border-line py-3 rounded-xl text-sm">Back</button>
+              <button onClick={() => setStep(4)} className="flex-1 bg-matcha text-matcha-foreground py-3 rounded-xl text-sm font-medium">Continue</button>
+            </div>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <h1 className="text-xl font-semibold text-ink mb-2">Where do you need help?</h1>
+            <p className="text-muted text-sm mb-6">So booking takes one tap. Your address is shared with a Pro only after they confirm a visit.</p>
+            <div className="space-y-3 mb-6">
+              <div>
+                <label htmlFor="ph" className="text-sm text-muted">Mobile number</label>
+                <input id="ph" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="(916) 555-0123" className="w-full border border-line rounded-xl px-3 py-2.5 text-base mt-1" />
+              </div>
+              <div>
+                <label htmlFor="ad" className="text-sm text-muted">Street address</label>
+                <input id="ad" autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} placeholder="123 Main St, Granite Bay, CA" className="w-full border border-line rounded-xl px-3 py-2.5 text-base mt-1" />
+              </div>
+              <div>
+                <label htmlFor="zp" className="text-sm text-muted">ZIP code</label>
+                <input id="zp" inputMode="numeric" autoComplete="postal-code" maxLength={5} value={zip} onChange={e => setZip(e.target.value.replace(/\D/g, ''))} placeholder="95746" className="w-full border border-line rounded-xl px-3 py-2.5 text-base mt-1" />
+              </div>
+            </div>
+            {err && <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2 mb-4">{err}</p>}
+            <div className="flex gap-3 mt-4">
+              <button onClick={() => { setErr(''); setStep(3) }} className="flex-1 border border-line py-3 rounded-xl text-sm">Back</button>
               <button onClick={handleSave} disabled={loading} className="flex-1 bg-matcha text-matcha-foreground py-3 rounded-xl text-sm font-medium disabled:opacity-50">
                 {loading ? 'Saving...' : 'Finish'}
               </button>

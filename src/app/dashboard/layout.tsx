@@ -16,6 +16,7 @@ import { IconBell, IconCalendar, IconChat, IconHeart, IconHome, IconSearch } fro
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<any>(null)
   const [unread, setUnread] = useState(0)
+  const [unreadMsgs, setUnreadMsgs] = useState(0)
   const supabase = createClient()
   const pathname = usePathname()
   const router = useRouter()
@@ -43,6 +44,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       .then(({ count }: any) => setUnread(count || 0))
   }, [profile, pathname])
 
+  // Unread messages for the badge on the Messages tab. Refreshes on new messages and when a chat is opened.
+  useEffect(() => {
+    if (!profile?.id) return
+    const count = () => supabase.from('messages').select('id', { count: 'exact', head: true }).eq('receiver_id', profile.id).is('read_at', null)
+      .then(({ count: n }: any) => setUnreadMsgs(n || 0))
+    count()
+    const ch = supabase.channel(`unread-${profile.id}`).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${profile.id}` }, count).subscribe()
+    window.addEventListener('matcha:messages-read', count)
+    return () => { window.removeEventListener('matcha:messages-read', count); supabase.removeChannel(ch) }
+  }, [profile?.id])
+
   const role = useEffectiveRole(profile)
   const isPro = role === 'pro'
   const isAdmin = profile?.role === 'admin'
@@ -55,7 +67,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     : [['/dashboard', 'Home'], ['/dashboard/search', 'Find Pros'], ['/dashboard/circle', 'Your Circle'], ['/dashboard/neighbors', 'Neighbors'], ['/dashboard/bookings', 'Bookings'], ['/dashboard/messages', 'Messages']]
   const more: [string, string][] = [
     ...(isPro ? [['/dashboard/profile', 'My profile'] as [string, string]] : [['/dashboard/neighbors', 'Neighbors'] as [string, string]]),
-    ...(isAdmin ? [['/dashboard/admin/users', 'Admin: users'] as [string, string], ['/dashboard/admin/reports', 'Admin: reports'] as [string, string], ['/dashboard/admin/tools', 'Admin: tools'] as [string, string]] : []),
+    ...(isAdmin ? [['/dashboard/admin/pro-queue', 'Admin: Pro approvals'] as [string, string], ['/dashboard/admin/users', 'Admin: users'] as [string, string], ['/dashboard/admin/reports', 'Admin: reports'] as [string, string], ['/dashboard/admin/tools', 'Admin: tools'] as [string, string]] : []),
     ['/dashboard/more', 'Tools'], ['/dashboard/notifications', 'Notifications'], ['/dashboard/referrals', 'Refer & earn'], ['/dashboard/settings', 'Settings'],
   ]
   const on = (href: string) => (href === '/dashboard' ? pathname === href : pathname.startsWith(href))
@@ -69,7 +81,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <nav aria-label="Main" className="hidden md:flex items-center gap-1 flex-1">
             {desktop.map(([href, label]) => (
               <Link key={href} href={href} aria-current={on(href) ? 'page' : undefined}
-                className={`px-3.5 py-2 rounded-full text-sm font-medium ${on(href) ? 'bg-sage-soft text-matcha' : 'text-muted hover:text-ink hover:bg-surface-subtle'}`}>{label}</Link>
+                className={`px-3.5 py-2 rounded-full text-sm font-medium ${on(href) ? 'bg-sage-soft text-matcha' : 'text-muted hover:text-ink hover:bg-surface-subtle'}`}>{label}{href === '/dashboard/messages' && unreadMsgs > 0 && <span className="ml-1.5 inline-flex min-w-[18px] h-[18px] px-1 rounded-full bg-matcha text-matcha-foreground text-[10px] font-semibold items-center justify-center align-middle" aria-label={`${unreadMsgs} unread messages`}>{unreadMsgs > 99 ? '99+' : unreadMsgs}</span>}</Link>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2.5">
@@ -105,7 +117,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {tabs.map(([href, label, Icon]) => (
           <Link key={href} href={href} aria-current={on(href) ? 'page' : undefined}
             className={`flex-1 pt-2.5 pb-2 flex flex-col items-center gap-0.5 text-[11px] font-medium ${on(href) ? 'text-matcha' : 'text-muted'}`}>
-            <Icon className="w-5 h-5" />{label}
+            <span className="relative"><Icon className="w-5 h-5" />{href === '/dashboard/messages' && unreadMsgs > 0 && <span className="absolute -top-1 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-matcha text-matcha-foreground text-[10px] font-semibold flex items-center justify-center" aria-label={`${unreadMsgs} unread messages`}>{unreadMsgs > 99 ? '99+' : unreadMsgs}</span>}</span>{label}
           </Link>
         ))}
       </nav>

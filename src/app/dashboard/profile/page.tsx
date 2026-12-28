@@ -85,11 +85,13 @@ export default function ProfilePage() {
       .eq('id', user.id)
 
     await supabase.from('pro_services').delete().eq('pro_id', user.id)
-    if (services.length) {
-      const { error } = await supabase
-        .from('pro_services')
-        .insert(services.map((name) => ({ pro_id: user.id, service_name: name, rates: rates[name] || {} })))
-      if (error) alert('Services did not save: ' + error.message)
+    {
+      const held: string[] = []
+      for (const name of services) {
+        const { error } = await supabase.from('pro_services').insert({ pro_id: user.id, service_name: name, rates: rates[name] || {} })
+        if (error) { if (/livescan/i.test(error.message)) held.push(name); else alert(name + ' did not save: ' + error.message) }
+      }
+      if (held.length) alert(held.join(' and ') + ' can be added once your LiveScan is approved. Your other services are saved.')
     }
 
     await supabase.from('pro_certifications').delete().eq('pro_id', user.id)

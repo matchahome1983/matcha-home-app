@@ -1,4 +1,5 @@
 'use client'
+import { createClient } from '@/lib/supabase/client'
 
 import { INSTANT_FEE_PERCENT } from '@/lib/policy'
 import { useEffect, useState } from 'react'
@@ -38,6 +39,13 @@ export default function BookingRequestForm({ proId, mode, summary, durationMin, 
 
   // Remembered on this device for next time.
   useEffect(() => { try { setFamilyNotes(localStorage.getItem('family_notes') || ''); setAddress(localStorage.getItem('service_address') || ''); setAccessNotes(localStorage.getItem('access_notes') || '') } catch {} }, [])
+  // First booking: fill the address from the family's profile so they do not have to type it.
+  useEffect(() => { (async () => { try {
+    if (localStorage.getItem('service_address')) return
+    const sb = createClient(); const { data: { user } } = await sb.auth.getUser(); if (!user) return
+    const { data: me } = await sb.from('profiles').select('address').eq('id', user.id).single()
+    if (me?.address) setAddress(a => a || String(me.address))
+  } catch {} })() }, [])
   useEffect(() => { try { localStorage.setItem('family_notes', familyNotes); localStorage.setItem('service_address', address); localStorage.setItem('access_notes', accessNotes) } catch {} }, [familyNotes, address, accessNotes])
 
   async function submit() {

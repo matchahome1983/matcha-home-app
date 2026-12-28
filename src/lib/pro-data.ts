@@ -9,6 +9,7 @@ export type ProCardData = {
   slots: number[]; hours: string; next: { ymd: string; ms: number } | null
   rating: { avg: number; count: number } | null; booked: number; inCircle: boolean; badges: string[]
   years: number | null; families: number | null; prefs: string[]
+  visits: number; repeatFamilies: number
 }
 
 const one = (x: any) => (Array.isArray(x) ? x[0] : x)
@@ -39,7 +40,7 @@ export async function loadProCards(supabase: any, opts: { availableNow?: boolean
 
   const nowMs = Date.now()
   const safe = async (f: () => PromiseLike<any>) => { try { const r = await f(); return r?.error ? [] : r?.data || [] } catch { return [] } }
-  const [ps, av, busyRows, rat, cnt, ver, cm] = await Promise.all([
+  const [ps, av, busyRows, rat, cnt, ver, cm, trust] = await Promise.all([
     loadServices(supabase, ids),
     safe(() => supabase.from('availability').select('pro_id, day_of_week, start_time, end_time').in('pro_id', ids)),
     safe(() => supabase.rpc('get_busy_times_for_pros', { p_pro_ids: ids, p_from: new Date(nowMs - 86400000).toISOString(), p_to: new Date(nowMs + 16 * 86400000).toISOString() })),
@@ -47,7 +48,9 @@ export async function loadProCards(supabase: any, opts: { availableNow?: boolean
     safe(() => supabase.rpc('pro_booking_counts', { p_pro_ids: ids })),
     safe(() => supabase.rpc('pro_verifications', { p_pro_ids: ids })),
     user ? safe(() => supabase.from('circle_members').select('pro_id').eq('client_id', user.id)) : Promise.resolve([]),
+    safe(() => supabase.rpc('pro_trust_stats', { p_pro_ids: ids })),
   ])
+  const tm = Object.fromEntries(trust.map((r: any) => [r.pro_id, r]))
   const group = (rows: any[], f: (r: any) => any) => { const m: Record<string, any[]> = {}; rows.forEach(r => { const v = f(r); if (v != null) (m[r.pro_id] ||= []).push(v) }); return m }
   const svc = group(ps, r => r.service_name || one(r.services)?.name)
   const avail = group(av, r => r)
@@ -68,6 +71,7 @@ export async function loadProCards(supabase: any, opts: { availableNow?: boolean
       hours: summarizeAvailability(a), next: nextOpening(a, b, nowMs),
       rating: rm[p.id] && rm[p.id].n > 0 ? { avg: Number(rm[p.id].avg_rating), count: rm[p.id].n } : null,
       booked: cc[p.id] || 0, inCircle: circ.has(p.id), badges: [...new Set<string>(badges[p.id] || [])],
+      visits: tm[p.id]?.completed_visits || 0, repeatFamilies: tm[p.id]?.repeat_families || 0,
       years: p.years_experience ?? null, families: p.families_helped ?? null, prefs: Array.isArray(p.preferences) ? p.preferences : [],
     }
   })

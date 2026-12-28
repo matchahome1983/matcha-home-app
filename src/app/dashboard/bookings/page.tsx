@@ -13,6 +13,8 @@ const STATUS: Record<string, string> = {
 }
 const LATE = ['late', 'very_late', 'pro_late']
 
+function rebookSlot(startMs: number) { let t = startMs; const min = Date.now() + 86400000; while (t < min) t += 7 * 86400000; return t }
+
 export default function BookingsPage() {
   const router = useRouter()
   const [rows, setRows] = useState<any[] | null>(null)
@@ -71,7 +73,7 @@ export default function BookingsPage() {
                   <div className="flex gap-4 text-sm font-semibold text-matcha">
                     <Link href={`/dashboard/bookings/${b.id}`}>Details</Link>
                     {b.other?.id && <Link href={`/dashboard/messages?with=${b.other.id}`}>Message</Link>}
-                    {mine && !isUpcoming(b) && <Link href={`/dashboard/pro/${b.pro_id}`}>Book again</Link>}
+                    {mine && !isUpcoming(b) && <Link href={`/dashboard/pro/${b.pro_id}?duration=${b.end_time ? Math.max(1, Math.round((Date.parse(b.end_time) - s) / 3600000)) : 2}&slot=${rebookSlot(s)}`}>Rebook</Link>}
                   </div>
                 </div>
               )

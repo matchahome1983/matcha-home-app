@@ -54,6 +54,8 @@ export default async function ProProfilePage({ params, searchParams }: { params:
   const rates: Record<string, Record<string, string>> = Object.fromEntries((rateRows || []).filter((r: any) => r.service_name).map((r: any) => [r.service_name, r.rates || {}]))
   const { data: certs } = await supabase.from('pro_certifications').select('certifications(name)').eq('pro_id', pro.id)
   const { data: reviews } = await supabase.rpc('get_pro_reviews', { pro: pro.id })
+  const { data: trustRows } = await supabase.rpc('pro_trust_stats', { p_pro_ids: [pro.id] })
+  const trust = (trustRows as any[] | null)?.[0]
   const { data: avgRating } = await supabase.rpc('get_average_rating', { pro_id: pro.id })
   const { data: availability } = await supabase.from('availability').select('day_of_week, start_time, end_time').eq('pro_id', pro.id)
   const { data: ver } = await supabase.rpc('pro_verifications', { p_pro_ids: [pro.id] })
@@ -88,6 +90,7 @@ export default async function ProProfilePage({ params, searchParams }: { params:
             <div className="flex items-center gap-2 mt-2 text-sm">
               {rating ? (<><span className="text-matcha flex">{[1, 2, 3, 4, 5].map(i => <IconStar key={i} className={`w-4 h-4 ${i <= Math.round(rating) ? '' : 'opacity-25'}`} />)}</span><span className="font-medium">{rating.toFixed(1)}</span><span className="text-muted">({reviews?.length || 0} reviews)</span></>) : <span className="text-muted">New on Matcha Home</span>}
             </div>
+            {trust && (trust.completed_visits > 0) && <p className="text-sm mt-1.5">{trust.completed_visits} finished visit{trust.completed_visits > 1 ? 's' : ''}{trust.repeat_families > 0 ? ` · ${trust.repeat_families} ${trust.repeat_families > 1 ? 'families' : 'family'} booked again` : ''}</p>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2 mt-4">

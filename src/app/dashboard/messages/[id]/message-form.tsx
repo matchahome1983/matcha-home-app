@@ -12,6 +12,7 @@ export default function MessageForm({
 }) {
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(false)
+  const [err, setErr] = useState('')
   const supabase = createClient()
 
   async function handleSend(e: React.FormEvent) {
@@ -27,7 +28,7 @@ export default function MessageForm({
       receiver_id: receiverId,
       content: content.trim(),
     }).select().single()
-    if (error?.code === '42501') alert('To message a Pro before booking, upgrade to Plus.')
+    setErr(error ? (error.code === '42501' ? 'To message a Pro before booking, upgrade to Plus.' : error.code === 'P0001' ? error.message : 'Message not sent. Please try again.') : '')
 
     if (!error && data) {
       setContent('')
@@ -37,9 +38,10 @@ export default function MessageForm({
   }
 
   return (
-    <form onSubmit={handleSend} className="flex gap-2 mt-4">
+    <form onSubmit={handleSend} className="flex flex-wrap gap-2 mt-4">
+      {err && <p role="alert" className="basis-full text-xs text-red-700">{err}</p>}
       <input
-        type="text"
+        type="text" maxLength={2000} aria-label="Message"
         value={content}
         onChange={e => setContent(e.target.value)}
         placeholder="Type a message..."
