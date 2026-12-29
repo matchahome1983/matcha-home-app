@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
 
 export default function CircleDetailPage() {
+  const { confirm } = useToast()
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const supabase = createClient()
@@ -55,7 +57,7 @@ export default function CircleDetailPage() {
   }
   async function removeRec(recId: string) { await supabase.from('circle_recommendations').delete().eq('id', recId); load() }
   async function leave() {
-    if (!confirm('Leave this circle?')) return
+    if (!(await confirm('Leave this circle?', { yes: 'Leave' }))) return
     await supabase.from('neighbor_circle_members').delete().eq('circle_id', id).eq('user_id', uid)
     router.push('/dashboard/neighbors')
   }

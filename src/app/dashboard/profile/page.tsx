@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { CheckCircle2, MapPin, ShieldCheck } from 'lucide-react'
 import PhotoUpload from './photo-upload'
+import { useToast } from '@/components/toast'
 
 const CERTS = [
   'CPR / First Aid',
@@ -15,6 +16,7 @@ const CERTS = [
 ]
 
 export default function ProfilePage() {
+  const { toast } = useToast()
   const [profile, setProfile] = useState<any>(null)
   const [rates, setRates] = useState<Record<string, Record<string, number>>>({})
   const [services, setServices] = useState<string[]>([])
@@ -89,9 +91,9 @@ export default function ProfilePage() {
       const held: string[] = []
       for (const name of services) {
         const { error } = await supabase.from('pro_services').insert({ pro_id: user.id, service_name: name, rates: rates[name] || {} })
-        if (error) { if (/livescan/i.test(error.message)) held.push(name); else alert(name + ' did not save: ' + error.message) }
+        if (error) { if (/livescan/i.test(error.message)) held.push(name); else toast(name + ' did not save: ' + error.message, 'error') }
       }
-      if (held.length) alert(held.join(' and ') + ' can be added once your LiveScan is approved. Your other services are saved.')
+      if (held.length) toast(held.join(' and ') + ' can be added once your LiveScan is approved. Your other services are saved.')
     }
 
     await supabase.from('pro_certifications').delete().eq('pro_id', user.id)

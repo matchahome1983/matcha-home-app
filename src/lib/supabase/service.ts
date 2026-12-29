@@ -1,4 +1,4 @@
-// Server-only client that bypasses row security. Used ONLY by the Stripe webhook. Never import this in a page or component.
+// Server-only client that bypasses row security. Used only by server routes (Stripe webhook, cron, health check, error log, push). Never import this in a page or component.
 import { createClient } from '@supabase/supabase-js'
 
 export function serviceClient() {

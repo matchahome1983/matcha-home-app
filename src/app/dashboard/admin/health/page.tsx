@@ -14,7 +14,7 @@ export default function HealthPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <div className="flex items-end justify-between gap-3"><div><h1 className="text-3xl sm:text-4xl font-semibold">System health</h1><p className="text-muted mt-1">Are the automatic jobs running, and is anything waiting on you?</p></div><button onClick={load} className="border border-line rounded-full px-4 py-2 text-sm font-medium">Refresh</button></div>
-      {err && <p role="alert" className="text-sm text-red-700">Could not load: {err}. Run database/v10-5.sql first.</p>}
+      {err && <p role="alert" className="text-sm text-red-700">Could not load: {err}. Run database/v10-6.sql first.</p>}
       {!d && !err && <p className="text-sm text-muted">Loading…</p>}
       {d && <>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -25,6 +25,10 @@ export default function HealthPage() {
           <Tile l="Bookings (24 hours)" v={d.bookings_24h} />
           <Tile l="Notifications (24 hours)" v={d.notifications_24h} />
           <Tile l="Phones with alerts on" v={d.push_devices} />
+          <Tile l="Requests unanswered 24h+" v={d.requests_waiting_24h ?? 0} warn={(d.requests_waiting_24h ?? 0) > 0} />
+          <Tile l="Visits never marked finished" v={d.visits_not_closed ?? 0} warn={(d.visits_not_closed ?? 0) > 0} />
+          <Tile l="App errors (24 hours)" v={d.errors_24h ?? 0} warn={(d.errors_24h ?? 0) >= 5} />
+          <Tile l="New families / Pros today" v={`${d.new_families_24h ?? 0} / ${d.new_pros_24h ?? 0}`} />
         </div>
         <section className="bg-surface border border-line rounded-3xl p-5">
           <h2 className="font-semibold mb-3">Automatic jobs</h2>

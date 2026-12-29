@@ -4,8 +4,10 @@ import ClientTrust from '@/components/client-trust'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
+import { useToast } from '@/components/toast'
 
 export default function RequestsPage() {
+  const { toast, confirm } = useToast()
   const supabase = createClient()
   const [user, setUser] = useState<any>(null)
   const [requests, setRequests] = useState<any[]>([])
@@ -56,7 +58,7 @@ export default function RequestsPage() {
     if (status === 'confirmed' && startTime) {
       const hasConflict = await checkConflict(startTime)
       if (hasConflict) {
-        const ok = confirm('This overlaps another confirmed booking. Confirm anyway?')
+        const ok = await confirm('This overlaps another confirmed booking. Confirm anyway?', { yes: 'Confirm anyway' })
         if (!ok) return
       }
     }
@@ -68,7 +70,7 @@ export default function RequestsPage() {
       .eq('pro_id', user.id)
 
     if (error) {
-      alert(error.message)
+      toast(error.message, 'error')
       return
     }
 

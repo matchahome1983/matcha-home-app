@@ -23,6 +23,7 @@ import ReviewForm from '../review-form'
 import { CANCEL_POLICY, FREE_CANCEL_HOURS } from '@/lib/policy'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
 import BookingStatus from '@/components/booking-status'
+import { useToast } from '@/components/toast'
 
 // Same weekday and time, in the future: this visit plus whole weeks until it is at least a day away.
 function rebookSlot(startMs: number) { let t = startMs; const min = Date.now() + 86400000; while (t < min) t += 7 * 86400000; return t }
@@ -38,6 +39,7 @@ function ics(b: any, who: string) {
 }
 
 export default function BookingDetailPage() {
+  const { confirm } = useToast()
   const { id } = useParams<{ id: string }>()
   const supabase = createClient()
   const [b, setB] = useState<any>(null)
@@ -160,7 +162,7 @@ export default function BookingDetailPage() {
             <CancelQuote bookingId={String(id)} emergency={emergency} onEmergency={setEmergency} />
             <div className="flex flex-wrap gap-2 mt-3">
               <select aria-label="Reason" value={reason} onChange={e => setReason(e.target.value)} className="border border-line bg-surface rounded-xl px-3 py-2 text-sm">{REASONS.map(r => <option key={r}>{r}</option>)}</select>
-              <button disabled={busy} onClick={() => confirm('Cancel this booking?') && run(() => supabase.rpc('cancel_booking', { p_booking: String(id), p_reason: reason, p_emergency: emergency }), 'Booking cancelled.')} className="border border-red-300 text-red-700 px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-50">Cancel booking</button>
+              <button disabled={busy} onClick={async () => (await confirm('Cancel this booking?', { yes: 'Cancel booking', danger: true })) && run(() => supabase.rpc('cancel_booking', { p_booking: String(id), p_reason: reason, p_emergency: emergency }), 'Booking cancelled.')} className="border border-red-300 text-red-700 px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-50">Cancel booking</button>
             </div>
           </div>
         )}

@@ -1,5 +1,8 @@
 'use client'
 
+import ToastProvider from '@/components/toast'
+import SwRegister from '@/components/sw-register'
+import InstallPrompt from '@/components/install-prompt'
 import ResumeNext from '@/components/resume-next'
 import CompareBar from '@/components/compare-bar'
 import { useEffect, useState } from 'react'
@@ -76,7 +79,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const initial = (profile?.full_name || '?')[0]?.toUpperCase()
 
   return (
+    <ToastProvider>
     <div className="min-h-screen bg-canvas flex flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] focus:bg-surface focus:text-ink focus:px-4 focus:py-2 focus:rounded-full focus:shadow-lg">Skip to content</a>
+      <SwRegister />
       <header className="bg-surface/95 backdrop-blur border-b border-line sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-8">
           <Link href="/dashboard" aria-label="Matcha Home home" className="flex-shrink-0"><Logo /></Link>
@@ -108,7 +114,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-12 w-full">{children}</main>
+      <main id="main" tabIndex={-1} className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-12 w-full"><InstallPrompt />{children}</main>
 
       <CompareBar />
       <ResumeNext />
@@ -126,5 +132,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         ))}
       </nav>
     </div>
+    </ToastProvider>
   )
 }

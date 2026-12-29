@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { AppearanceCard, NotificationPrefsCard, PauseCard, ReferralCard } from '@/components/settings-cards'
 import BillingCard from '@/components/billing-card'
+import { useToast } from '@/components/toast'
 
 export default function SettingsPage() {
+  const { toast, confirm } = useToast()
   const supabase = createClient()
   const router = useRouter()
   const [profile, setProfile] = useState<any>(null)
@@ -22,18 +24,18 @@ export default function SettingsPage() {
   }, [router])
 
   async function deactivate() {
-    if (!confirm('Deactivate your account? Your profile will be hidden. You can contact support to reactivate later.')) return
+    if (!(await confirm('Deactivate your account? Your profile will be hidden. You can contact support to reactivate later.', { yes: 'Deactivate', danger: true }))) return
     setLoading(true)
     const { data: { user } } = await supabase.auth.getUser()
     if (user) { await supabase.from('profiles').update({ deactivated: true }).eq('id', user.id); await supabase.auth.signOut(); router.push('/') }
     setLoading(false)
   }
   async function deleteAccount() {
-    if (!confirm('This will permanently delete your account and data. This cannot be undone.')) return
+    if (!(await confirm('This will permanently delete your account and data. This cannot be undone.', { yes: 'Continue', danger: true }))) return
     if (prompt('Type DELETE to confirm permanent deletion') !== 'DELETE') return
     setLoading(true)
     const { error } = await supabase.functions.invoke('delete-account')
-    if (error) alert('Error: ' + error.message); else { await supabase.auth.signOut(); router.push('/') }
+    if (error) toast('Error: ' + error.message, 'error'); else { await supabase.auth.signOut(); router.push('/') }
     setLoading(false)
   }
 

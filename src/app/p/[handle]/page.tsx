@@ -28,8 +28,13 @@ export default async function PublicProPage({ params }: Props) {
   if (user) redirect(`/dashboard/pro/${pro.id}`)   // signed-in people get the full page with the booking calendar
   const first = String(pro.full_name || '').split(' ')[0]
   const next = encodeURIComponent(`/dashboard/pro/${pro.id}`)
+  // Structured data so search engines can show the Pro as a local service. Ratings only appear when there are real reviews.
+  const ld: any = { '@context': 'https://schema.org', '@type': 'Service', name: `Help from ${pro.full_name}`, serviceType: Array.isArray(pro.services) ? pro.services.slice(0, 6).map((x: any) => displayName(String(x))) : undefined,
+    provider: { '@type': 'Person', name: pro.full_name, image: pro.avatar_url || undefined }, areaServed: pro.city ? { '@type': 'City', name: pro.city } : undefined }
+  if (pro.rating && Number(pro.review_count) >= 3) ld.aggregateRating = { '@type': 'AggregateRating', ratingValue: Number(pro.rating).toFixed(1), reviewCount: Number(pro.review_count) }
   return (
     <main className="min-h-dvh bg-canvas">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
       <div className="max-w-3xl mx-auto px-4 py-8 sm:py-12 space-y-6">
         <header className="bg-surface border border-line rounded-3xl p-6 sm:p-8 flex gap-5 items-start">
           <div className="h-24 w-24 rounded-full bg-sage-soft overflow-hidden flex items-center justify-center text-3xl font-semibold text-matcha shrink-0">

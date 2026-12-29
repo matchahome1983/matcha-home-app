@@ -3,14 +3,16 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
 
 // Records that the other person did not show up. Nothing is charged; it only becomes part of their record.
 export default function NoShowButton({ bookingId, isPro }: { bookingId: string; isPro: boolean }) {
+  const { confirm } = useToast()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   async function mark() {
-    if (!confirm(isPro ? 'Mark this family as a no-show? They will be notified and it is added to their record.' : 'Report that your Pro did not show up? We will notify them and our team.')) return
+    if (!(await confirm(isPro ? 'Mark this family as a no-show? They will be notified and it is added to their record.' : 'Report that your Pro did not show up? We will notify them and our team.', { yes: isPro ? 'Mark no-show' : 'Report' }))) return
     setBusy(true)
     const { data, error } = await createClient().rpc('report_no_show', { p_booking: bookingId })
     setBusy(false)

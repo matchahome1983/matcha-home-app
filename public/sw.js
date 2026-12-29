@@ -1,6 +1,14 @@
 /* Matcha Home service worker: shows alerts that arrive while the app is closed. */
-self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+const OFFLINE = 'mh-offline-v1'
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(OFFLINE).then((c) => c.add('/offline')).catch(() => {})); self.skipWaiting() })
+self.addEventListener('activate', (e) => e.waitUntil(Promise.all([self.clients.claim(), caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== OFFLINE).map((k) => caches.delete(k))))])))
+
+// Only when a page cannot be reached do we show the friendly offline page. Nothing signed-in is ever stored.
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.mode !== 'navigate') return
+  event.respondWith(fetch(req).catch(() => caches.open(OFFLINE).then((c) => c.match('/offline')).then((r) => r || new Response('You are offline.', { status: 503, headers: { 'Content-Type': 'text/plain' } }))))
+})
 
 self.addEventListener('push', (event) => {
   let data = {}

@@ -9,11 +9,13 @@ import { ProCardData, replyText } from '@/lib/pro-data'
 import { getCompare, toggleCompare, MAX_COMPARE } from '@/lib/compare'
 import { displayName } from '@/lib/services'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
+import { useToast } from '@/components/toast'
 
 type Props = { c: ProCardData; className?: string; sponsored?: boolean; slots?: number[]; duration?: number; people?: string; onCircle?: (id: string, added: boolean) => void }
 
 // A Pro result card: photo, rating, details, and real bookable times (each time opens booking).
 export default function ProCard({ c, className = '', sponsored = false, slots, duration, people, onCircle }: Props) {
+  const { toast } = useToast()
   const times = slots ?? c.slots
   const [cmp, setCmp] = useState(false)
   useEffect(() => { const r = () => setCmp(getCompare().includes(c.id)); r(); window.addEventListener('matcha:compare', r); return () => window.removeEventListener('matcha:compare', r) }, [c.id])
@@ -51,7 +53,7 @@ export default function ProCard({ c, className = '', sponsored = false, slots, d
         <p className="text-xs text-muted flex items-start gap-1.5"><IconClock className="w-3.5 h-3.5 mt-0.5 shrink-0" /><span>{c.hours}</span></p>
         {c.booked > 0 && <p className="text-sm text-ink">Booked {c.booked} time{c.booked > 1 ? 's' : ''} this week</p>}
         <label className="flex items-center gap-2 text-xs text-muted cursor-pointer pt-1 w-fit">
-          <input type="checkbox" checked={cmp} onChange={() => { if (!toggleCompare(c.id) && !cmp && getCompare().length >= MAX_COMPARE) alert(`You can compare up to ${MAX_COMPARE} Pros.`) }} className="accent-[var(--matcha)] h-4 w-4" />Compare
+          <input type="checkbox" checked={cmp} onChange={() => { if (!toggleCompare(c.id) && !cmp && getCompare().length >= MAX_COMPARE) toast(`You can compare up to ${MAX_COMPARE} Pros.`) }} className="accent-[var(--matcha)] h-4 w-4" />Compare
         </label>
         <div className="mt-auto pt-3">
           {times.length ? (

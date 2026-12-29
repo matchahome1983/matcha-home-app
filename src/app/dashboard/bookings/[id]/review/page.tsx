@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter, useParams } from 'next/navigation'
+import { useToast } from '@/components/toast'
 
 export default function ReviewPage() {
+  const { toast } = useToast()
   const { id } = useParams()
   const router = useRouter()
   const supabase = createClient()
@@ -25,9 +27,9 @@ export default function ReviewPage() {
     })
 
     setLoading(false)
-    if (error) alert(error.message)
+    if (error) toast(error.message, 'error')
     else {
-      alert('Thanks for the review!')
+      toast('Thanks for the review!', 'success')
       router.push('/dashboard/bookings')
     }
   }

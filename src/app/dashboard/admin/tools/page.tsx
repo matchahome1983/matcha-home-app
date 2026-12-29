@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/admin'
 const LINKS: [string, string, string][] = [
   ['/dashboard/admin/metrics', 'Business metrics', 'Revenue, subscribers, churn, rebook rate'],
   ['/dashboard/admin/health', 'System health', 'Are the automatic jobs running? What is waiting on you?'],
+  ['/dashboard/admin/errors', 'App errors', 'Problems people hit in the app, newest first'],
   ['/dashboard/admin/funnel', 'Growth funnel', 'Sign-ups to bookings, top services and ZIP codes, revenue'],
   ['/dashboard/admin/promotions', 'Promotions', 'Partner offers shown to Lite families, and free Spotlights for Pros'],
   ['/dashboard/admin/pro-queue', 'Pro approvals', 'Review IDs and background checks, approve Pros, set expiry dates'],

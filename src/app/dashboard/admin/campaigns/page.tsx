@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
 
 const SEGMENTS: [string, string][] = [
   ['families_never_booked', 'Families who signed up but never booked'],
@@ -22,6 +23,7 @@ const SEGMENTS: [string, string][] = [
   ['leads_pro', 'Website leads: Pros (said OK to email)'],
 ]
 export default function CampaignsPage() {
+  const { confirm } = useToast()
   const supabase = createClient()
   const [list, setList] = useState<any[]>([])
   const [f, setF] = useState({ name: '', segment: SEGMENTS[0][0], subject: '', body: 'Hi {{first_name}},\n\n' })
@@ -44,7 +46,7 @@ export default function CampaignsPage() {
     if (error) setMsg(error.message); else { setF({ ...f, name: '', subject: '', body: 'Hi {{first_name}},\n\n' }); setMsg('Draft saved. Send it from the list below.'); load() }
   }
   async function send(id: string, total: number) {
-    if (!confirm(`Send this to about ${total} people now? It cannot be undone.`)) return
+    if (!(await confirm(`Send this to about ${total} people now? It cannot be undone.`, { yes: 'Send now', danger: true }))) return
     setBusy(id); setMsg('')
     let sent = 0
     for (let i = 0; i < 100; i++) {   // keeps going in batches until nobody is waiting

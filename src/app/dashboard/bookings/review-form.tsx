@@ -5,8 +5,10 @@ import { submitReview } from '@/lib/reviews'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { useToast } from '@/components/toast'
 
 export default function ReviewForm({ bookingId, proId }: { bookingId: string; proId: string }) {
+  const { toast } = useToast()
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
   const [loading, setLoading] = useState(false)
@@ -23,7 +25,7 @@ export default function ReviewForm({ bookingId, proId }: { bookingId: string; pr
 
     setLoading(false)
     if (error) {
-      alert('Failed to submit review: ' + error.message)
+      toast('Failed to submit review: ' + error.message, 'error')
     } else {
       setSubmitted(true)
       router.refresh()

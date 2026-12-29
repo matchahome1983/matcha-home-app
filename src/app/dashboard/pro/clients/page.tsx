@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
 
 type Row = { client_id: string; name: string; avatar_url: string | null; completed: number; upcoming: number; last_visit: string | null; no_shows: number; note: string | null; tags: string[]; trusted: boolean; blocked: boolean }
 const TAGS = ['Pets', 'Newborn', 'Allergies', 'Gate code', 'Prefers text', 'Cash tips', 'Great fit']
 
 export default function ClientsPage() {
+  const { confirm } = useToast()
   const sb = createClient()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
@@ -48,7 +50,7 @@ export default function ClientsPage() {
                 <div><p className="text-sm font-medium mb-2">Tags</p><div className="flex flex-wrap gap-2">{TAGS.map(t => { const on = r.tags.includes(t); return <button key={t} aria-pressed={on} onClick={() => save(r, { tags: on ? r.tags.filter(x => x !== t) : [...r.tags, t] })} className={`px-3 py-1.5 rounded-full border text-sm ${on ? 'bg-matcha text-matcha-foreground border-matcha' : 'bg-surface border-line'}`}>{t}</button> })}</div></div>
                 <div className="flex flex-wrap gap-3 text-sm">
                   <button onClick={() => save(r, { trusted: !r.trusted })} className="border border-line rounded-full px-4 py-2 font-medium">{r.trusted ? 'Remove Trusted' : 'Mark as Trusted'}</button>
-                  <button onClick={() => { if (r.blocked || confirm('Block this family from booking you? They will not be told why.')) save(r, { blocked: !r.blocked }) }} className="border border-line rounded-full px-4 py-2 font-medium text-red-700">{r.blocked ? 'Unblock' : 'Block from booking me'}</button>
+                  <button onClick={async () => { if (r.blocked || (await confirm('Block this family from booking you? They will not be told why.', { yes: 'Block', danger: true }))) save(r, { blocked: !r.blocked }) }} className="border border-line rounded-full px-4 py-2 font-medium text-red-700">{r.blocked ? 'Unblock' : 'Block from booking me'}</button>
                   <Link href={`/dashboard/messages?with=${r.client_id}`} className="border border-matcha text-matcha rounded-full px-4 py-2 font-semibold">Message</Link>
                 </div>
               </div>

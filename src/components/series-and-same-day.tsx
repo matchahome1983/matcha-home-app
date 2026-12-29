@@ -1,12 +1,14 @@
 'use client'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
 
 /** Put on a booking that has a recurrence_group. Cancels every future visit in the series. */
 export function CancelSeriesButton({ group }: { group: string }) {
+  const { confirm } = useToast()
   const [msg, setMsg] = useState('')
   async function go() {
-    if (!confirm('Cancel all future visits in this repeating booking? Visits inside the free-cancellation window follow the cancellation policy.')) return
+    if (!(await confirm('Cancel all future visits in this repeating booking? Visits inside the free-cancellation window follow the cancellation policy.', { yes: 'Cancel visits', danger: true }))) return
     const { data, error } = await createClient().rpc('cancel_series', { p_group: group })
     setMsg(error ? error.message : `Cancelled ${data} future visit${data === 1 ? '' : 's'}.`)
   }

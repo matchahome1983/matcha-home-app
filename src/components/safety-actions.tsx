@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { AlertTriangle, Ban, ShieldAlert } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
 
 const CATEGORIES: [string, string][] = [
   ['safety', 'A safety concern'],
@@ -38,6 +39,7 @@ export default function SafetyActions({
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [open, setOpen] = useState(false)
+  const { confirm } = useToast()
 
   async function report() {
     setBusy(true)
@@ -60,11 +62,12 @@ export default function SafetyActions({
 
   async function block() {
     if (
-      !confirm(
+      !(await confirm(
         `Block ${
           userName || 'this person'
-        }? You won't see each other in search or be able to book each other.`
-      )
+        }? You won't see each other in search or be able to book each other.`,
+        { yes: 'Block', danger: true }
+      ))
     )
       return
     const { data, error } = await createClient().rpc('block_user', {

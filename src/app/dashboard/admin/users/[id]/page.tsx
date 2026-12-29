@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useParams, useRouter } from 'next/navigation'
 import VerificationEditor from '@/components/verification-editor'
+import { useToast } from '@/components/toast'
 
 export default function AdminUserEditPage() {
+  const { toast } = useToast()
   const params = useParams()
   const router = useRouter()
   const id = params.id as string
@@ -40,7 +42,7 @@ export default function AdminUserEditPage() {
       role: profile.role,
     }).eq('id', id)
     setSaving(false)
-    alert('Saved')
+    toast('Saved', 'success')
   }
 
   if (!profile) return <div className="p-8">Loading…</div>

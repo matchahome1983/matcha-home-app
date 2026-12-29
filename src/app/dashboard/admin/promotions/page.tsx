@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
 
 const box = 'w-full border border-line rounded-xl px-3 py-2 bg-surface text-sm'
 const empty = { placement: 'home', sponsor_name: '', title: '', body: '', cta: 'Learn more', link_url: 'https://', image_url: '' }
 
 export default function PromotionsPage() {
   const sb = createClient()
+  const { confirm } = useToast()
   const [slots, setSlots] = useState<any[]>([])
   const [f, setF] = useState<any>(empty)
   const [proId, setProId] = useState('')
@@ -27,7 +29,7 @@ export default function PromotionsPage() {
     if (!error) { setF(empty); load() }
   }
   async function toggle(s: any) { await sb.from('partner_slots').update({ active: !s.active }).eq('id', s.id); load() }
-  async function remove(s: any) { if (confirm('Delete this partner offer?')) { await sb.from('partner_slots').delete().eq('id', s.id); load() } }
+  async function remove(s: any) { if (await confirm('Delete this partner offer?', { yes: 'Delete', danger: true })) { await sb.from('partner_slots').delete().eq('id', s.id); load() } }
   async function grant(e: React.FormEvent) {
     e.preventDefault()
     const { data, error } = await sb.rpc('admin_grant_spotlight', { p_pro: proId.trim(), p_days: days })

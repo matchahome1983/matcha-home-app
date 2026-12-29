@@ -1,11 +1,13 @@
 'use client'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/components/toast'
 /** Alerts the other person and the Matcha Home team. It is not an emergency line. */
 export default function SosButton({ bookingId }: { bookingId: string }) {
+  const { confirm } = useToast()
   const [state, setState] = useState<'idle' | 'sent' | 'error'>('idle')
   async function send() {
-    if (!confirm('Alert the other person and the Matcha Home team? If anyone is in danger, call 911 first.')) return
+    if (!(await confirm('Alert the other person and the Matcha Home team? If anyone is in danger, call 911 first.', { yes: 'Send alert', danger: true }))) return
     const { data, error } = await createClient().rpc('sos_alert', { p_booking: bookingId })
     setState(error || data !== 'ok' ? 'error' : 'sent')
   }
