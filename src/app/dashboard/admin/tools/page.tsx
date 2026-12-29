@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin'
 
 const LINKS: [string, string, string][] = [
+  ['/dashboard/admin/launch', 'Launch check', 'Is everything set before you invite real people?'],
   ['/dashboard/admin/metrics', 'Business metrics', 'Revenue, subscribers, churn, rebook rate'],
   ['/dashboard/admin/health', 'System health', 'Are the automatic jobs running? What is waiting on you?'],
   ['/dashboard/admin/errors', 'App errors', 'Problems people hit in the app, newest first'],

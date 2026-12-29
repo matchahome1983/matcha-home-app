@@ -16,19 +16,17 @@ export default async function BookingConfirmPage({
 
   const { data: b } = await supabase
     .from('bookings')
-    .select(`
-      *,
-      pro:profiles!bookings_pro_id_fkey(full_name, hourly_rate)
-    `)
+    .select('*')
     .eq('id', booking)
     .single()
 
   if (!b) redirect('/dashboard/bookings')
+  const { data: pro } = await supabase.from('pro_public').select('full_name, hourly_rate').eq('id', b.pro_id).maybeSingle()
 
   const start = new Date(b.start_time)
   const end = new Date(b.end_time)
   const hours = (end.getTime() - start.getTime()) / (1000 * 60 * 60)
-  const rate = b.pro?.hourly_rate || 0
+  const rate = pro?.hourly_rate || 0
   const subtotal = hours * rate
   const feePercent = Number(b.platform_fee_percent || 0)
   const fee = subtotal * feePercent / 100
@@ -39,7 +37,7 @@ export default async function BookingConfirmPage({
       <div className="bg-surface rounded-2xl p-6 shadow-sm border border-line">
         <h1 className="text-2xl font-semibold text-ink mb-2">Booking requested</h1>
         <p className="text-muted text-sm mb-6">
-          Your request has been sent to {b.pro?.full_name}.
+          Your request has been sent to {pro?.full_name || 'your Pro'}.
         </p>
 
         <div className="space-y-3 text-sm border-t border-line pt-4">

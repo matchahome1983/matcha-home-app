@@ -1,3 +1,4 @@
+import { indexingAllowed } from '@/lib/launch'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { pro } = await load(handle)
   if (!pro) return { title: 'Matcha Home' }
   const first = String(pro.full_name || '').split(' ')[0]
-  return { title: `${pro.full_name} | Matcha Home`, description: `Book ${first} on Matcha Home. ID and background checked${pro.city ? ', serving ' + pro.city : ''}.`, robots: { index: true, follow: true } }
+  return { title: `${pro.full_name} | Matcha Home`, description: `Book ${first} on Matcha Home. ID and background checked${pro.city ? ', serving ' + pro.city : ''}.`, robots: { index: indexingAllowed(), follow: indexingAllowed() } }
 }
 
 export default async function PublicProPage({ params }: Props) {

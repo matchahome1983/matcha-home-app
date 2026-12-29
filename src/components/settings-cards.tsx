@@ -132,6 +132,9 @@ export function ReferralCard() {
     me().then(async ({ supabase, profile }) => {
       if (!profile) return
       setCode(profile.referral_code || '')
+      // A database function counts friends who joined, so the count stays right even though other people's profiles are private.
+      const r = await supabase.rpc('my_referral_counts')
+      if (!r.error && r.data) { setJoined(Number((r.data as any).joined) || 0); return }
       const { count, error } = await supabase
         .from('profiles')
         .select('id', { count: 'exact', head: true })

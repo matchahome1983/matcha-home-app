@@ -5,20 +5,19 @@ export const REFERRAL_REWARD_DAYS = 30
 
 // What each plan includes. Shown on the Plus page, in Settings and anywhere we explain Plus.
 export const PLAN_FEATURES = {
-  lite: ['Search and book verified Pros', 'Message the Pros you book', 'Reviews, rebook and visit updates', 'Safety check-in and SOS'],
+  lite: ['Search and book verified Pros', 'Match me and side-by-side compare', 'Message the Pros you request or book', 'Reviews, rebook and visit updates', 'Safety check-in and SOS', 'Waitlist for fully booked Pros'],
   plus: [
     'Everything in Lite, with no ads',
     'Your Circle: save the Pros you love and get them first',
     'Neighbor Circles: share trusted Pros with nearby families',
     'Message any Pro before you book',
-    'Instant Book at half the fee',
-    'Calendar sync to Google, Apple or Outlook',
-    'Receipts and yearly summary for tax and FSA',
+    'See who is available now, and Instant Book (7.5% convenience fee)',
     'Priority support',
   ],
 }
 
-// Instant Book fee: 15% for Lite, half for Plus. Families pay the Pro directly; the fee is recorded on the booking.
+// Instant Book is a Plus feature, so Plus pays the 7.5% fee. (The 15% Lite figure is only used if you ever open Instant Book to Lite.)
+// Families pay the Pro directly; the fee is recorded on the booking.
 export const INSTANT_FEE_LITE = 15
 export const INSTANT_FEE_PLUS = 7.5
 export const instantFee = (plus: boolean) => (plus ? INSTANT_FEE_PLUS : INSTANT_FEE_LITE)

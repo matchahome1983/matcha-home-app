@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Check, X } from 'lucide-react'
 import { usePlan } from '@/lib/use-plan'
 import BillingCard from '@/components/billing-card'
-import { PLUS_PRICE_MONTHLY, PLUS_PRICE_YEARLY, INSTANT_FEE_LITE, INSTANT_FEE_PLUS } from '@/lib/plans'
+import { PLUS_PRICE_MONTHLY, PLUS_PRICE_YEARLY, INSTANT_FEE_PLUS } from '@/lib/plans'
 
 const ROWS: [string, boolean | string, boolean | string][] = [
   ['Search and book verified Pros', true, true],
@@ -14,8 +14,8 @@ const ROWS: [string, boolean | string, boolean | string][] = [
   ['Message any Pro before booking', false, true],
   ['Your Circle (save favorite Pros)', false, true],
   ['Neighbor Circles', false, true],
-  ['Instant Book fee', `${INSTANT_FEE_LITE}%`, `${INSTANT_FEE_PLUS}%`],
-  ['Calendar sync and receipts', false, true],
+  ['See who is available now', false, true],
+  ['Instant Book', false, `${INSTANT_FEE_PLUS}% fee`],
   ['Partner offers and ads', 'Shown', 'None'],
   ['Priority support', false, true],
 ]

@@ -28,15 +28,11 @@ function Inner() {
         return
       }
 
-      const { data } = await supabase
-        .from('circle_members')
-        .select(`
-          id,
-          profiles!pro_id (id, full_name, city, hourly_rate, avatar_url, available_now, years_experience, families_helped)
-        `)
-        .eq('client_id', user.id)
-
-      setMembers(data || [])
+      const { data } = await supabase.from('circle_members').select('id, pro_id').eq('client_id', user.id)
+      const ids = (data || []).map((m: any) => m.pro_id)
+      const { data: pros } = ids.length ? await supabase.from('pro_public').select('id, full_name, city, hourly_rate, avatar_url, available_now, years_experience, families_helped').in('id', ids) : { data: [] as any[] }
+      const byId: Record<string, any> = Object.fromEntries((pros || []).map((p: any) => [p.id, p]))
+      setMembers((data || []).map((m: any) => ({ ...m, profiles: byId[m.pro_id] || null })).filter((m: any) => m.profiles))
       setLoading(false)
     }
     load()

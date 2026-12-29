@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
 import { useToast } from '@/components/toast'
+import { getPeople } from '@/lib/people'
 
 export default function RequestsPage() {
   const { toast, confirm } = useToast()
@@ -27,14 +28,14 @@ export default function RequestsPage() {
     const { data } = await supabase
       .from('bookings')
       .select(`
-        id, status, notes, family_notes, start_time, created_at, client_id,
-        profiles!client_id(full_name, avatar_url)
+        id, status, notes, family_notes, start_time, created_at, client_id
       `)
       .eq('pro_id', user.id)
       .in('status', ['pending', 'confirmed'])
       .order('created_at', { ascending: false })
 
-    setRequests(data || [])
+    const people = await getPeople(supabase, (data || []).map((r: any) => r.client_id))
+    setRequests((data || []).map((r: any) => ({ ...r, profiles: people[r.client_id] || null })))
     setLoading(false)
   }
 
