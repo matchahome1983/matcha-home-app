@@ -64,7 +64,7 @@ function SearchContent() {
     const boost = (c: ProCardData) => (city && c.city.toLowerCase().includes(city) ? 0 : 1)
     const target = hasWhen ? around : 0
     const when = (r: { c: ProCardData; slots?: number[] }) => (r.slots ? Math.abs(((r.slots[0] - Date.now()) % 86400000) - target) : r.c.availableNow ? 0 : r.c.next?.ms ?? Infinity)
-    out.sort((a, b) => boost(a.c) - boost(b.c) || (sort === 'rating' ? (b.c.rating?.avg || 0) - (a.c.rating?.avg || 0) : sort === 'rate' ? (a.c.rate || 0) - (b.c.rate || 0) : sort === 'name' ? a.c.name.localeCompare(b.c.name) : when(a) - when(b)))
+    out.sort((a, b) => boost(a.c) - boost(b.c) || (sort === 'reply' ? (a.c.reply ?? 9999) - (b.c.reply ?? 9999) : sort === 'rating' ? (b.c.rating?.avg || 0) - (a.c.rating?.avg || 0) : sort === 'rate' ? (a.c.rate || 0) - (b.c.rate || 0) : sort === 'name' ? a.c.name.localeCompare(b.c.name) : when(a) - when(b)))
     return { rows: out, hidden: none }
   }, [cards, q, service, bundle.join('|'), nowOnly, circleOnly, rate, minRating, verifiedOnly, prefs.join('|'), hasWhen, date, duration, around, location, sort])
 
@@ -85,7 +85,7 @@ function SearchContent() {
           <button onClick={() => update({ now: nowOnly ? '' : '1' })} aria-pressed={nowOnly} className={tog(nowOnly)}>Available now</button>
           <button onClick={() => (plan.plus || circleOnly ? update({ circle: circleOnly ? '' : '1' }) : router.push('/dashboard/plus'))} aria-pressed={circleOnly} className={tog(circleOnly)}>{plan.plus || plan.loading ? 'In my Circle' : 'In my Circle · Plus'}</button>
           <select aria-label="Price" value={rate} onChange={e => update({ rate: e.target.value })} className={pill}><option value="">Any price</option>{[20, 25, 30, 40, 50].map(r => <option key={r} value={r}>Up to ${r}/hr</option>)}</select>
-          <select aria-label="Sort" value={sort} onChange={e => update({ sort: e.target.value === 'soonest' ? '' : e.target.value })} className={pill}><option value="soonest">Best match</option><option value="rating">Top rated</option><option value="rate">Lowest price</option><option value="name">Name</option></select>
+          <select aria-label="Sort" value={sort} onChange={e => update({ sort: e.target.value === 'soonest' ? '' : e.target.value })} className={pill}><option value="soonest">Best match</option><option value="reply">Fastest replies</option><option value="rating">Top rated</option><option value="rate">Lowest price</option><option value="name">Name</option></select>
           <button onClick={() => setSheet(true)} aria-haspopup="dialog" className={tog(filterCount > 0)}>Filters{filterCount ? ` (${filterCount})` : ''}</button>
           {active && <button onClick={() => router.replace('/dashboard/search')} className="shrink-0 px-3 text-sm font-semibold text-matcha">Clear</button>}
         </div>

@@ -10,6 +10,7 @@ const FAMILY: L[] = [
   ['/dashboard/ledger', 'Ledger', 'Every visit and what you owe or earned'],
   ['/dashboard/waitlist', 'Waitlist', 'Pros you are waiting on for an opening'],
   ['/dashboard/match', 'Match me', 'Answer four questions and get your best-fit Pros'],
+  ['/dashboard/safety', 'Safety Center', 'How we check Pros and the safety tools you have'],
   ['/dashboard/help', 'Help', 'Answers about booking, safety and Plus'],
   ['/dashboard/settings/notifications', 'Notifications', 'Quiet hours and email choices'],
   ['/dashboard/settings/promo', 'Promo code', 'Redeem a code for free Plus days'],
@@ -17,6 +18,8 @@ const FAMILY: L[] = [
 const PRO: L[] = [
   ['/dashboard/spotlight', 'Spotlight', 'Be the first Pro families see, from $15 for 7 days'],
   ['/dashboard/earnings', 'Earnings', 'What you have earned and what is coming'],
+  ['/dashboard/pro/clients', 'Your families', 'Private notes, trusted families and blocking'],
+  ['/dashboard/pro/share', 'Share and grow', 'Your page link, intro video, references and openings alerts'],
   ['/dashboard/pro/insights', 'Insights', 'Profile views, requests and rebooks'],
   ['/dashboard/pro/reviews', 'Reviews', 'Read and reply to families'],
   ['/dashboard/help', 'Help', 'Answers about getting approved and booked'],

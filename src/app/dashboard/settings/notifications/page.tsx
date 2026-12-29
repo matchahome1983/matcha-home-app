@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import PushToggle from '@/components/push-toggle'
 import { createClient } from '@/lib/supabase/client'
 const box = 'border border-line rounded-xl px-3 py-2 bg-surface'
 export default function NotificationSettings() {
@@ -16,6 +17,7 @@ export default function NotificationSettings() {
     <div className="max-w-xl mx-auto p-4 space-y-4">
       <h1 className="text-2xl font-semibold">Notifications</h1>
       <label className="flex items-center gap-2"><input type="checkbox" checked={p.email_enabled} onChange={(e) => setP({ ...p, email_enabled: e.target.checked })} /> Email me about bookings and messages</label>
+      <PushToggle />
       <label className="flex items-center gap-2"><input type="checkbox" checked={p.nudges_enabled !== false} onChange={(e) => setP({ ...p, nudges_enabled: e.target.checked })} /> Friendly reminders and tips (openings, rebook prompts, profile tips)</label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={p.sms_enabled} onChange={(e) => setP({ ...p, sms_enabled: e.target.checked })} /> Text me (when available)</label>
       <div className="grid grid-cols-2 gap-3"><label className="text-sm">Quiet hours start<input className={`${box} w-full`} type="time" value={p.quiet_start} onChange={(e) => setP({ ...p, quiet_start: e.target.value })} /></label>

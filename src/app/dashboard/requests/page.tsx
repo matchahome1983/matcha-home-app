@@ -1,5 +1,6 @@
 'use client'
 
+import ClientTrust from '@/components/client-trust'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
@@ -102,6 +103,7 @@ export default function RequestsPage() {
           <div className="flex justify-between items-start">
             <div>
               <p className="font-medium">{r.profiles?.full_name || 'Client'}</p>
+              <ClientTrust clientId={r.client_id} />
               <p className="text-sm text-muted">
                 {r.start_time ? new Date(r.start_time).toLocaleString() : 'Time TBD'}
               </p>

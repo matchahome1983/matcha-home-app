@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import AddToCircleButton from './add-to-circle-button'
+import { replyText } from '@/lib/pro-data'
 import TrackView from '@/components/track-view'
 import PriceEstimate from '@/components/price-estimate'
 import AvailabilityCalendar from './availability-calendar'
@@ -67,6 +68,9 @@ export default async function ProProfilePage({ params, searchParams }: { params:
   if (user && user.id !== pro.id) await supabase.rpc('record_profile_view', { p_pro: pro.id })
   const full = await supabase.rpc('pro_reviews_full', { p_pro: pro.id })
   const { data: reviews } = full.error ? await supabase.rpc('get_pro_reviews', { pro: pro.id }) : { data: full.data }
+  const { data: extraRows } = await supabase.rpc('pro_extras', { p_pro: pro.id })
+  const extra = (extraRows as any[] | null)?.[0]
+  const { data: refRows } = await supabase.rpc('pro_references_public', { p_pro: pro.id })
   const { data: topRows } = await supabase.rpc('top_pros', { p_ids: [pro.id] })
   const isTop = !!topRows?.length
   const { data: trustRows } = await supabase.rpc('pro_trust_stats', { p_pro_ids: [pro.id] })
@@ -114,6 +118,7 @@ export default async function ProProfilePage({ params, searchParams }: { params:
           {Number(neighborCount) > 0 && <span className="bg-sage-soft text-matcha text-xs font-semibold px-3 py-1 rounded-full">Recommended by {neighborCount} neighbor{Number(neighborCount) > 1 ? 's' : ''}</span>}
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-muted">
+          {replyText(extra?.reply_minutes) && <span>⚡ {replyText(extra?.reply_minutes)}</span>}
           {isTop && <span className="font-semibold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">★ Top Pro</span>}
           {pro.years_experience ? <span>{pro.years_experience}+ years of experience</span> : null}
           {pro.families_helped ? <span>Helped {pro.families_helped} families</span> : null}
@@ -174,6 +179,18 @@ export default async function ProProfilePage({ params, searchParams }: { params:
             </div>
           )) : <p className="text-sm text-muted">No reviews yet. Reviews appear after a completed booking.</p>}
         </section>
+
+        {extra?.intro_video_url && <a href={extra.intro_video_url} target="_blank" rel="noopener noreferrer" className={`${card} block font-semibold text-matcha hover:bg-surface-subtle`}>▶ Watch a short intro from {first}</a>}
+
+        {refRows && refRows.length > 0 && (
+          <section className={card}>
+            <h2 className="font-semibold mb-3">References</h2>
+            <ul className="space-y-4">{refRows.map((r: any, i: number) => <li key={i} className="text-sm"><p>“{r.body}”</p><p className="text-muted mt-1">{r.ref_name}, {r.relationship}</p></li>)}</ul>
+            <p className="text-xs text-muted mt-3">Written by past employers and chosen by the Pro. Not verified by Matcha Home.</p>
+          </section>
+        )}
+
+        <p className="text-xs text-muted px-1">Want to know how we vet Pros? Read the <Link href="/dashboard/safety" className="underline">Safety Center</Link>.</p>
 
         {user && user.id !== pro.id && <SafetyActions userId={pro.id} userName={pro.full_name} />}
       </div>

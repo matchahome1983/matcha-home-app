@@ -5,7 +5,7 @@ import Image from 'next/image'
 import CircleHeart from '@/components/circle-heart'
 import { IconClock, IconPin, IconStar } from '@/components/icons'
 import { useEffect, useState } from 'react'
-import { ProCardData } from '@/lib/pro-data'
+import { ProCardData, replyText } from '@/lib/pro-data'
 import { getCompare, toggleCompare, MAX_COMPARE } from '@/lib/compare'
 import { displayName } from '@/lib/services'
 import { dayLabel, formatTimeMs, ymdInTz } from '@/lib/scheduling'
@@ -45,6 +45,7 @@ export default function ProCard({ c, className = '', sponsored = false, slots, d
           {c.city && <span className="inline-flex items-center gap-0.5"><IconPin className="w-3.5 h-3.5" />{c.city}</span>}
         </p>
         {(c.years || c.families) ? <p className="text-xs text-muted">{c.years ? `${c.years}+ yrs experience` : ''}{c.years && c.families ? ' · ' : ''}{c.families ? `Helped ${c.families} families` : ''}</p> : null}
+        {replyText(c.reply) && <p className="text-xs text-muted">⚡ {replyText(c.reply)}</p>}
         {(c.visits > 0 || c.repeatFamilies > 0) && <p className="text-xs text-ink">{c.visits > 0 ? `${c.visits} finished visit${c.visits > 1 ? 's' : ''}` : ''}{c.visits > 0 && c.repeatFamilies > 0 ? ' · ' : ''}{c.repeatFamilies > 0 ? `${c.repeatFamilies} ${c.repeatFamilies > 1 ? 'families' : 'family'} booked again` : ''}</p>}
         {c.badges.length > 0 && <div className="flex flex-wrap gap-1.5">{c.badges.slice(0, 3).map(b => <span key={b} className="text-[11px] font-medium bg-sage-soft text-matcha px-2 py-0.5 rounded-full">✓ {b}</span>)}</div>}
         <p className="text-xs text-muted flex items-start gap-1.5"><IconClock className="w-3.5 h-3.5 mt-0.5 shrink-0" /><span>{c.hours}</span></p>

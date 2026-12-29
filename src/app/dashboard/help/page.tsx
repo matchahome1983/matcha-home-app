@@ -10,7 +10,7 @@ const FAQ: [string, [string, string][]][] = [
     ['How are Pros checked?', 'Pros upload an ID and a background check that our team reviews. Child and parent care also needs a LiveScan. You see the checks as badges on every profile.'],
     ['What is a Top Pro?', 'A Pro with at least 5 finished visits and a 4.7 or better average from 3 or more reviews.'],
     ['What is Spotlight?', 'A paid placement. Pros pay to appear first, and it is always labelled Sponsored. It does not change their reviews or checks.'],
-    ['What if something goes wrong?', 'Use Report a problem on any profile or booking. During a visit, the safety check-in and SOS buttons are on the booking page. In an emergency, call 911.'],
+    ['What if something goes wrong?', 'Read our Safety Center under More. Use Report a problem on any profile or booking. During a visit, the safety check-in and SOS buttons are on the booking page. In an emergency, call 911.'],
   ]],
   ['Plus', [
     ['What does Plus include?', 'Your Circle, Neighbor Circles, messaging before you book, no ads and half-price Instant Book. It is month to month, and you can cancel in Settings.'],
@@ -18,6 +18,8 @@ const FAQ: [string, [string, string][]][] = [
   ]],
   ['For Pros', [
     ['How do I get approved?', 'Finish your profile, upload your ID and background check, and our team reviews them. Most reviews finish within a few days.'],
+    ['How do I bring my own clients?', 'Under More > Share and grow, pick your page link (matchahome.com/p/yourname), add an intro video, and ask past families for references. Your clients can book you for free.'],
+    ['What if a family does not show up?', 'Open the booking after the visit time and tap Mark as no-show. It is added to their record, and nothing is charged.'],
     ['Am I an employee?', 'No. Pros are independent contractors who set their own prices and hours.'],
     ['How do I get more bookings?', 'Keep your hours up to date, reply to reviews, and check Insights. Spotlight puts you at the top for a set time.'],
   ]],

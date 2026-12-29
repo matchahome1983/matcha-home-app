@@ -33,6 +33,8 @@ export default function AuthForm({ initialMode }: { initialMode: 'login' | 'sign
     const p = new URLSearchParams(window.location.search)
     if (p.get('ref')) setReferral(p.get('ref')!.toUpperCase())
     if (p.get('role') === 'pro') setRole('pro')
+    const nx = p.get('next')
+    if (nx && /^\/dashboard\/pro\/[0-9a-f-]{36}$/.test(nx)) { try { localStorage.setItem('mh_next', nx) } catch {} }
   }, [])
 
   async function submit(e: React.FormEvent) {

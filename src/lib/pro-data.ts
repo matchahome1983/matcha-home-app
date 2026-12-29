@@ -9,7 +9,7 @@ export type ProCardData = {
   slots: number[]; hours: string; next: { ymd: string; ms: number } | null
   rating: { avg: number; count: number } | null; booked: number; inCircle: boolean; badges: string[]
   years: number | null; families: number | null; prefs: string[]
-  visits: number; repeatFamilies: number; top: boolean
+  visits: number; repeatFamilies: number; top: boolean; reply: number | null
 }
 
 const one = (x: any) => (Array.isArray(x) ? x[0] : x)
@@ -40,7 +40,7 @@ export async function loadProCards(supabase: any, opts: { availableNow?: boolean
 
   const nowMs = Date.now()
   const safe = async (f: () => PromiseLike<any>) => { try { const r = await f(); return r?.error ? [] : r?.data || [] } catch { return [] } }
-  const [ps, av, busyRows, rat, cnt, ver, cm, trust, topRows] = await Promise.all([
+  const [ps, av, busyRows, rat, cnt, ver, cm, trust, topRows, replyRows] = await Promise.all([
     loadServices(supabase, ids),
     safe(() => supabase.from('availability').select('pro_id, day_of_week, start_time, end_time').in('pro_id', ids)),
     safe(() => supabase.rpc('get_busy_times_for_pros', { p_pro_ids: ids, p_from: new Date(nowMs - 86400000).toISOString(), p_to: new Date(nowMs + 16 * 86400000).toISOString() })),
@@ -50,7 +50,10 @@ export async function loadProCards(supabase: any, opts: { availableNow?: boolean
     user ? safe(() => supabase.from('circle_members').select('pro_id').eq('client_id', user.id)) : Promise.resolve([]),
     safe(() => supabase.rpc('pro_trust_stats', { p_pro_ids: ids })),
     safe(() => supabase.rpc('top_pros', { p_ids: ids })),
+    safe(() => supabase.rpc('pro_response_stats', { p_ids: ids })),
   ])
+  const replyMap: Record<string, number> = {}
+  for (const r of replyRows as any[]) replyMap[r.pro_id] = r.median_minutes
   const topSet = new Set<string>(topRows.map((r: any) => r.pro_id))
   const tm = Object.fromEntries(trust.map((r: any) => [r.pro_id, r]))
   const group = (rows: any[], f: (r: any) => any) => { const m: Record<string, any[]> = {}; rows.forEach(r => { const v = f(r); if (v != null) (m[r.pro_id] ||= []).push(v) }); return m }
@@ -73,7 +76,7 @@ export async function loadProCards(supabase: any, opts: { availableNow?: boolean
       hours: summarizeAvailability(a), next: nextOpening(a, b, nowMs),
       rating: rm[p.id] && rm[p.id].n > 0 ? { avg: Number(rm[p.id].avg_rating), count: rm[p.id].n } : null,
       booked: cc[p.id] || 0, inCircle: circ.has(p.id), badges: [...new Set<string>(badges[p.id] || [])],
-      top: topSet.has(p.id), visits: tm[p.id]?.completed_visits || 0, repeatFamilies: tm[p.id]?.repeat_families || 0,
+      top: topSet.has(p.id), reply: replyMap[p.id] ?? null, visits: tm[p.id]?.completed_visits || 0, repeatFamilies: tm[p.id]?.repeat_families || 0,
       years: p.years_experience ?? null, families: p.families_helped ?? null, prefs: Array.isArray(p.preferences) ? p.preferences : [],
     }
   })
@@ -85,4 +88,13 @@ export function slotsNear(c: ProCardData, ymd: string, durationMin: number, arou
   if (!open.length) return []
   const target = zonedToMs(ymd, aroundMin)
   return [...open].sort((x, y) => Math.abs(x - target) - Math.abs(y - target)).slice(0, max).sort((x, y) => x - y)
+}
+
+/** "Replies in about 10 min" style text, or null when we do not have enough data yet. */
+export function replyText(mins: number | null | undefined): string | null {
+  if (mins == null) return null
+  if (mins <= 5) return 'Replies within minutes'
+  if (mins < 60) return `Replies in about ${Math.round(mins / 5) * 5} min`
+  if (mins < 1440) return `Replies in about ${Math.round(mins / 60)} hr`
+  return 'Replies within a day or two'
 }

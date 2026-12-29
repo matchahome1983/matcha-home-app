@@ -1,5 +1,7 @@
 'use client'
 
+import ClientTrust from '@/components/client-trust'
+import NoShowButton from '@/components/no-show-button'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -164,6 +166,8 @@ export default function BookingDetailPage() {
         )}
         {!isPro && !ended && <DoorPin bookingId={String(id)} />}
         {isPro && b.status === 'confirmed' && <FamilyInfoCard bookingId={String(id)} />}
+        {isPro && <ClientTrust clientId={b.client_id} />}
+        {(b.status === 'confirmed' || b.status === 'completed') && new Date(b.start_time).getTime() < Date.now() - 15 * 60000 && <NoShowButton bookingId={String(id)} isPro={isPro} />}
         {isPro && b.status === 'confirmed' && <SafetyCheckin bookingId={String(id)} />}
         <IntakeForm bookingId={String(id)} service={String(b.service || b.service_type || b.category || '')} canEdit={!isPro && !ended} />
         {!isPro && active && <BookingExtras bookingId={String(id)} proId={b.pro_id} services={[]} />}
