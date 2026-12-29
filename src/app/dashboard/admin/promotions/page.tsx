@@ -39,6 +39,7 @@ export default function PromotionsPage() {
   return (
     <div className="max-w-3xl space-y-8">
       <h1 className="text-3xl font-semibold">Promotions</h1>
+      <p className="text-sm text-muted -mt-4">Want to see how sponsored placements look before you add one? Add <code>?ads=1</code> to any dashboard address (for example, the home page or Search). Samples show only in your browser. Use <code>?ads=0</code> to turn them off.</p>
       {msg && <p role="status" className="text-sm bg-sage-soft rounded-xl px-3 py-2">{msg}</p>}
 
       <section className="bg-surface border border-line rounded-3xl p-5">

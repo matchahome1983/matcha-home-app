@@ -126,7 +126,7 @@ export default function DashboardPage() {
       <LoyaltyCard />
       <SpotlightRow />
       <RecentPros />
-      {profile && !hasPlus(profile) && <PartnerCard placement="home" />}
+      <PartnerCard placement="home" suppress={!profile || hasPlus(profile)} />
       {hasPlus(profile)
         ? <Row title="Available now" href="/dashboard/search?now=1" cards={now} empty="No Pros are available right now. Search by date and time above to see openings later." />
         : <div className="bg-surface border border-line rounded-2xl p-6 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold">Available now</h2><p className="text-sm text-muted mt-1">Seeing who can come right now, and Instant Book, are part of Plus.</p></div><Link href="/dashboard/settings" className="bg-matcha text-matcha-foreground font-semibold px-5 py-2.5 rounded-full text-sm">See Plus</Link></div>}

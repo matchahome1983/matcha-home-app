@@ -92,7 +92,7 @@ function SearchContent() {
       </div>
 
       {cards && !hasWhen && !active && <div className="mt-2"><SpotlightRow /></div>}
-      {cards && !plan.plus && !plan.loading && <PartnerCard placement="search" className="mb-6" />}
+      <PartnerCard placement="search" className="mb-6" suppress={!cards || !!plan.plus || !!plan.loading} />
       <h1 className="text-xl sm:text-2xl font-semibold mt-2" aria-live="polite">
         {cards ? `${rows.length} ${rows.length === 1 ? 'Pro' : 'Pros'}${summary ? ` available ${summary}` : ''}${service ? ` · ${displayName(service)}` : ''}` : 'Loading…'}
       </h1>
